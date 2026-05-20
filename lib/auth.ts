@@ -5,11 +5,14 @@ import { users, companies } from './db/schema'
 import { eq } from 'drizzle-orm'
 import { cookies } from 'next/headers'
 import { decodeDemoSession } from './demo-auth'
+import { seedDemoData } from './demo/seed'
 
 export async function getAuthUser() {
   const cookieStore = await cookies()
   const demoSession = decodeDemoSession(cookieStore.get('apotsa_demo_session')?.value)
   if (demoSession) {
+    // Seed demo data on first demo login
+    await seedDemoData()
     return demoSession
   }
 
