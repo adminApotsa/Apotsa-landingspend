@@ -17,8 +17,14 @@ export default async function PaymentSettingsPage() {
     hasPendingReimbursements = !!pending
   } catch {}
 
-  const hasPaymentDetails = !!(user.upiId || user.bankAccountNumber)
+  const userWithPayment = user as {
+    upiId?: string | null
+    bankAccountNumber?: string | null
+    bankIfsc?: string | null
+    accountHolderName?: string | null
+  }
 
+  const hasPaymentDetails = !!(userWithPayment.upiId || userWithPayment.bankAccountNumber)
   return (
     <div className="bg-white rounded-2xl border border-stone-200 p-8">
       <h2 className="font-semibold text-stone-900 mb-2">Payment details</h2>
@@ -34,10 +40,10 @@ export default async function PaymentSettingsPage() {
       )}
 
       <PaymentForm
-        initialUpiId={user.upiId ?? ''}
-        initialBankAccountNumber={user.bankAccountNumber ?? ''}
-        initialBankIfsc={user.bankIfsc ?? ''}
-        initialAccountHolderName={user.accountHolderName ?? ''}
+        initialUpiId={userWithPayment.upiId ?? ''}
+        initialBankAccountNumber={userWithPayment.bankAccountNumber ?? ''}
+        initialBankIfsc={userWithPayment.bankIfsc ?? ''}
+        initialAccountHolderName={userWithPayment.accountHolderName ?? ''}
       />
     </div>
   )
