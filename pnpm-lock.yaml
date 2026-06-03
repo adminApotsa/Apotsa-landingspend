@@ -87,6 +87,9 @@ importers:
       '@apotsa/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@apotsa/entitlements':
+        specifier: workspace:*
+        version: link:../../packages/entitlements
       '@apotsa/lib':
         specifier: workspace:*
         version: link:../../packages/lib
@@ -290,7 +293,20 @@ importers:
         specifier: 19.2.4
         version: 19.2.4
 
-  packages/entitlements: {}
+  packages/entitlements:
+    dependencies:
+      '@apotsa/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@apotsa/db':
+        specifier: workspace:*
+        version: link:../db
+      drizzle-orm:
+        specifier: ^0.45.2
+        version: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.15.6)(@upstash/redis@1.38.0)(postgres@3.4.9)
+      next:
+        specifier: '*'
+        version: 16.2.6(@opentelemetry/api@1.9.1)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
 
   packages/lib:
     dependencies:

@@ -7,5 +7,13 @@
   "types": "./index.ts",
   "exports": {
     ".": "./index.ts"
+  },
+  "dependencies": {
+    "@apotsa/auth": "workspace:*",
+    "@apotsa/db": "workspace:*",
+    "drizzle-orm": "^0.45.2"
+  },
+  "peerDependencies": {
+    "next": "*"
   }
 }

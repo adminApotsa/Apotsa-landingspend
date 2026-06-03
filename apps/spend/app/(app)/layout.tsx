@@ -1,10 +1,12 @@
-import { requireUser } from '@/lib/auth'
+import { requireProduct } from '@apotsa/entitlements'
 import { AppSidebar } from '@/components/app/AppSidebar'
 import { AppTopbar } from '@/components/app/AppTopbar'
 import { getUnreadCount } from '@/lib/notifications'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser()
+  // Gates every product page: requires a session AND an active 'spend'
+  // subscription, else redirects to the hub launcher.
+  const user = await requireProduct('spend')
   const unreadCount = await getUnreadCount(user.id)
 
   return (
