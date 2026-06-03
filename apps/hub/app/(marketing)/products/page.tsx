@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Receipt, CreditCard, Users, Plane } from 'lucide-react'
 import { ProductCard } from '@/components/marketing/ProductCard'
+import { BookDemoButton } from '@/components/BookDemoButton'
 
 export default function ProductsPage() {
   return (
@@ -95,12 +96,9 @@ export default function ProductsPage() {
         <div className="max-w-6xl mx-auto px-6 text-center">
           <h2 className="text-4xl font-semibold">Start with Spend Management today</h2>
           <p className="text-stone-300 mt-4">Free for teams under 10. No credit card required.</p>
-          <Link
-            href="/sign-up"
-            className="mt-8 inline-flex items-center bg-white text-stone-900 text-sm font-medium px-8 h-12 rounded-lg hover:bg-stone-100 transition-colors"
-          >
-            Start free trial
-          </Link>
+          <BookDemoButton className="mt-8 inline-flex items-center bg-white text-stone-900 text-sm font-medium px-8 h-12 rounded-lg hover:bg-stone-100 transition-colors">
+            See a demo
+          </BookDemoButton>
         </div>
       </section>
     </>

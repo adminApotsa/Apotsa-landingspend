@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Quote, Star, TrendingUp, Users2 } from 'lucide-react'
+import { BookDemoButton } from '@/components/BookDemoButton'
 
 export const metadata = {
   title: 'Customers — APOTSA',
@@ -99,9 +100,9 @@ export default function CustomersPage() {
               <Link href="/demo" className="h-11 px-5 rounded-full bg-[#1747ff] text-white text-sm font-medium inline-flex items-center hover:bg-[#143ee0] transition-colors">
                 Book a demo
               </Link>
-              <Link href="/sign-up" className="h-11 px-5 rounded-full border border-[rgba(21,28,42,0.1)] text-sm font-medium inline-flex items-center hover:bg-[#f7f5f2] transition-colors">
-                Start free trial
-              </Link>
+              <BookDemoButton className="h-11 px-5 rounded-full border border-[rgba(21,28,42,0.1)] text-sm font-medium inline-flex items-center hover:bg-[#f7f5f2] transition-colors">
+                See a demo
+              </BookDemoButton>
             </div>
           </div>
         </div>

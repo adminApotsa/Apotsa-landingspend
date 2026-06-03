@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import React from 'react'
+import { BookDemoButton } from '@/components/BookDemoButton'
 
 export const metadata = {
   title: 'Pricing — APOTSA',
@@ -158,14 +159,14 @@ export default function PricingPage() {
 
                 <div className="mt-8">
                   {plan.id === 'starter' && (
-                    <Link href="/sign-up" className="w-full h-10 border border-stone-200 rounded-lg text-sm font-medium text-stone-700 hover:border-stone-300 transition-colors flex items-center justify-center">
-                      Start free
-                    </Link>
+                    <BookDemoButton className="w-full h-10 border border-stone-200 rounded-lg text-sm font-medium text-stone-700 hover:border-stone-300 transition-colors flex items-center justify-center">
+                      See a demo
+                    </BookDemoButton>
                   )}
                   {plan.id === 'growth' && (
-                    <Link href="/sign-up" className="w-full h-10 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center justify-center">
-                      Start 14-day trial
-                    </Link>
+                    <BookDemoButton className="w-full h-10 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex items-center justify-center">
+                      See a demo
+                    </BookDemoButton>
                   )}
                   {plan.id === 'enterprise' && (
                     <Link href="/demo" className="w-full h-10 border border-stone-200 rounded-lg text-sm font-medium text-stone-700 hover:border-stone-300 transition-colors flex items-center justify-center">
@@ -234,9 +235,9 @@ export default function PricingPage() {
         <div className="max-w-6xl mx-auto px-6 text-center">
           <h2 className="text-4xl font-semibold">Start free today</h2>
           <p className="text-stone-300 mt-4">Free for teams under 10. No credit card required.</p>
-          <Link href="/sign-up" className="mt-8 inline-flex items-center bg-white text-stone-900 text-sm font-medium px-8 h-12 rounded-lg hover:bg-stone-100 transition-colors">
-            Start free trial
-          </Link>
+          <BookDemoButton className="mt-8 inline-flex items-center bg-white text-stone-900 text-sm font-medium px-8 h-12 rounded-lg hover:bg-stone-100 transition-colors">
+            See a demo
+          </BookDemoButton>
         </div>
       </section>
     </>

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { CheckCircle2, Globe2, ShieldCheck, Sparkles, Users, Workflow } from 'lucide-react'
+import { BookDemoButton } from '@/components/BookDemoButton'
 
 export const metadata = {
   title: 'About APOTSA',
@@ -167,9 +168,9 @@ export default function AboutPage() {
               Explore spend management, approvals, reimbursements, and GST reconciliation in a product built for Indian teams.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/sign-up" className="h-12 px-6 rounded-full bg-white text-[#101522] text-sm font-medium inline-flex items-center hover:bg-white/90 transition-colors">
-                Start free trial
-              </Link>
+              <BookDemoButton className="h-12 px-6 rounded-full bg-white text-[#101522] text-sm font-medium inline-flex items-center hover:bg-white/90 transition-colors">
+                See a demo
+              </BookDemoButton>
               <Link href="/demo" className="h-12 px-6 rounded-full border border-white/15 text-sm font-medium inline-flex items-center hover:bg-white/5 transition-colors">
                 Book a demo
               </Link>
