@@ -6,7 +6,7 @@ import { useCallback, useEffect } from 'react'
 // APOTSA's Cal.com booking. namespace/link/layout come straight from the
 // embed snippet configured in Cal (event type "book-demo", 30-minute).
 export const CAL_LINK = 'apotsa/book-demo'
-export const CAL_NAMESPACE = '30min'
+export const CAL_NAMESPACE = 'book-demo'
 const CAL_LAYOUT = 'month_view'
 
 // Initialise the embed once. getCalApi memoises per namespace, so calling this
