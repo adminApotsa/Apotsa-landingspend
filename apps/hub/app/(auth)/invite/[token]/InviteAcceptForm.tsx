@@ -64,7 +64,7 @@ export function InviteAcceptForm({ token, email, companyName, role }: Props) {
       }
 
       // Server created the account and signed us in — just navigate
-      router.push('/dashboard')
+      router.push('/launcher')
       router.refresh()
     } catch (err) {
       setError('Something went wrong. Please try again.')

@@ -59,7 +59,7 @@ export default async function PeoplePage() {
         role: i.role,
         expiresAt: i.expiresAt,
         createdAt: i.createdAt,
-        inviteUrl: `${process.env.NEXT_PUBLIC_APP_URL}/invite/${i.token}`,
+        inviteUrl: `${process.env.NEXT_PUBLIC_HUB_URL}/invite/${i.token}`,
       }))
 
     deptList = await db

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { GSTIN_REGEX, PAN_REGEX } from '@/lib/utils'
+import { GSTIN_REGEX, PAN_REGEX } from '@apotsa/lib'
 import { createId } from '@paralleldrive/cuid2'
 
 const TOTAL_STEPS = 4
@@ -136,9 +136,9 @@ export default function OnboardingPage() {
         }
 
         if (filteredInvites.length > 0) {
-          window.setTimeout(() => router.push('/dashboard'), 5000)
+          window.setTimeout(() => router.push('/launcher'), 5000)
         } else {
-          router.push('/dashboard')
+          router.push('/launcher')
         }
       }
     } finally {

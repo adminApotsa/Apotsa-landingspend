@@ -25,7 +25,10 @@ export async function getAuthUser() {
 
 export async function requireUser() {
   const user = await getAuthUser()
-  if (!user) redirect('/sign-in')
+  // Auth lives on the hub. In the hub NEXT_PUBLIC_AUTH_URL is unset, so this is
+  // the same-origin '/sign-in'; product apps (spend) set it to the hub origin so
+  // unauthenticated server renders fall through to the hub login.
+  if (!user) redirect(`${process.env.NEXT_PUBLIC_AUTH_URL ?? ''}/sign-in`)
   return user
 }
 

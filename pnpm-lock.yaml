@@ -14,6 +14,27 @@ importers:
 
   apps/hub:
     dependencies:
+      '@apotsa/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@apotsa/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@apotsa/email':
+        specifier: workspace:*
+        version: link:../../packages/email
+      '@apotsa/lib':
+        specifier: workspace:*
+        version: link:../../packages/lib
+      '@paralleldrive/cuid2':
+        specifier: ^3.3.0
+        version: 3.3.0
+      '@supabase/ssr':
+        specifier: ^0.10.3
+        version: 0.10.3(@supabase/supabase-js@2.105.4)
+      drizzle-orm:
+        specifier: ^0.45.2
+        version: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.15.6)(@upstash/redis@1.38.0)(postgres@3.4.9)
       framer-motion:
         specifier: ^12.38.0
         version: 12.38.0(react-dom@19.2.4(react@19.2.4))(react@19.2.4)

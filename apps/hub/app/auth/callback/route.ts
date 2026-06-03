@@ -1,16 +1,15 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@apotsa/auth/server'
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { users, companies } from '@/lib/db/schema'
+import { db, users, companies } from '@apotsa/db'
 import { eq } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
-import { safeRedirectPath } from '@/lib/safe-redirect'
+import { safeRedirectPath } from '@apotsa/auth/safe-redirect'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
   // Prevent open redirects — only allow same-origin local paths.
-  const next = safeRedirectPath(searchParams.get('next'))
+  const next = safeRedirectPath(searchParams.get('next'), '/launcher')
 
   if (code) {
     const supabase = await createClient()

@@ -8,6 +8,13 @@
     "start": "next start -p 3000"
   },
   "dependencies": {
+    "@apotsa/auth": "workspace:*",
+    "@apotsa/db": "workspace:*",
+    "@apotsa/email": "workspace:*",
+    "@apotsa/lib": "workspace:*",
+    "@paralleldrive/cuid2": "^3.3.0",
+    "@supabase/ssr": "^0.10.3",
+    "drizzle-orm": "^0.45.2",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.14.0",
     "next": "16.2.6",

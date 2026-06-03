@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@apotsa/auth/client'
 
 export default function SignInPage() {
   const router = useRouter()
@@ -24,7 +24,7 @@ export default function SignInPage() {
     if (signInError) {
       setError(signInError.message)
     } else {
-      router.push('/dashboard')
+      router.push('/launcher')
       router.refresh()
     }
   }

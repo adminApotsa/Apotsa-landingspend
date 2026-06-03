@@ -36,7 +36,8 @@ async function createInviteForCompany({
 }) {
   const token = randomBytes(32).toString('hex')
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-  const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL}/invite/${token}`
+  // Invite acceptance lives on the hub — link there, not at the spend origin.
+  const inviteUrl = `${process.env.NEXT_PUBLIC_HUB_URL}/invite/${token}`
 
   await db.insert(invites).values({
     id: createId(),

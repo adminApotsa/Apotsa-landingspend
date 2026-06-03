@@ -1,12 +1,11 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@apotsa/auth/server'
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { users, companies, departments, policies, invites } from '@/lib/db/schema'
+import { db, users, companies, departments, policies, invites } from '@apotsa/db'
 import { eq } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
 import { randomBytes } from 'crypto'
-import { sendInviteEmail } from '@/lib/email/send'
-import { limit } from '@/lib/ratelimit'
+import { sendInviteEmail } from '@apotsa/email'
+import { limit } from '@apotsa/auth/ratelimit'
 
 interface InviteInput {
   email: string
@@ -130,7 +129,8 @@ export async function POST(request: Request) {
 
       const token = randomBytes(32).toString('hex')
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-      const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL}/invite/${token}`
+      // Invite acceptance lives in the hub — link to this origin.
+      const inviteUrl = `${process.env.NEXT_PUBLIC_HUB_URL}/invite/${token}`
 
       try {
         // Insert invite row

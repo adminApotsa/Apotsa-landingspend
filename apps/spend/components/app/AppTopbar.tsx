@@ -39,8 +39,9 @@ export function AppTopbar({ userName, userEmail, unreadCount: initialUnread }: A
   async function handleSignOut() {
     const supabase = createClient()
     await supabase.auth.signOut()
-    router.push('/sign-in')
-    router.refresh()
+    // Auth lives on the hub — send the user to the hub's sign-in (cross-origin).
+    const hubUrl = process.env.NEXT_PUBLIC_HUB_URL || ''
+    window.location.assign(`${hubUrl}/sign-in`)
   }
 
   async function loadNotifications() {

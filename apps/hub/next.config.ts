@@ -4,10 +4,6 @@ import { fileURLToPath } from "node:url";
 
 const workspaceRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-// The product app (Spend) that currently hosts auth. Auth pages move into the
-// hub in the next step; until then, the hub forwards auth routes here.
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
-
 const csp = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -31,22 +27,21 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["@apotsa/auth", "@apotsa/db", "@apotsa/email", "@apotsa/lib"],
+  experimental: {
+    serverActions: {
+      allowedOrigins: [
+        'apotsa.com',
+        'www.apotsa.com',
+        'localhost:3000',
+      ],
+    },
+  },
   turbopack: {
     root: workspaceRoot,
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
-  },
-  async redirects() {
-    // Auth still lives in the Spend app for now — forward auth routes there.
-    return [
-      { source: "/sign-in", destination: `${appUrl}/sign-in`, permanent: false },
-      { source: "/sign-up", destination: `${appUrl}/sign-up`, permanent: false },
-      { source: "/forgot-password", destination: `${appUrl}/forgot-password`, permanent: false },
-      { source: "/onboarding", destination: `${appUrl}/onboarding`, permanent: false },
-      { source: "/dashboard", destination: `${appUrl}/dashboard`, permanent: false },
-      { source: "/invite/:token", destination: `${appUrl}/invite/:token`, permanent: false },
-    ];
   },
 };
 

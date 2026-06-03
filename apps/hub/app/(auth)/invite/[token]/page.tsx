@@ -1,5 +1,4 @@
-import { db } from '@/lib/db'
-import { invites, companies } from '@/lib/db/schema'
+import { db, invites, companies } from '@apotsa/db'
 import { eq } from 'drizzle-orm'
 import { notFound } from 'next/navigation'
 import { InviteAcceptForm } from './InviteAcceptForm'

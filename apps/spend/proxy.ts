@@ -30,27 +30,16 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const publicRoutes = ['/', '/pricing', '/products', '/customers', '/about', '/demo', '/invite', '/privacy', '/terms', '/security', '/dpa']
-  const authRoutes = ['/sign-in', '/sign-up', '/auth', '/forgot-password']
-
-  const isPublic = publicRoutes.some(r =>
-    request.nextUrl.pathname === r ||
-    request.nextUrl.pathname.startsWith(r + '/')
-  )
-  const isAuth = authRoutes.some(r =>
-    request.nextUrl.pathname.startsWith(r)
-  )
   // API routes enforce their own auth (returning 401 JSON) and include public
-  // endpoints like the Cashfree webhook and invite acceptance — never
-  // edge-redirect them to the HTML sign-in page.
+  // endpoints like the Cashfree webhook — never edge-redirect them.
   const isApi = request.nextUrl.pathname.startsWith('/api')
 
-  if (user && isAuth && !request.nextUrl.pathname.startsWith('/auth/callback')) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
-  }
-
-  if (!user && !isPublic && !isAuth && !isApi) {
-    return NextResponse.redirect(new URL('/sign-in', request.url))
+  // Spend is a product app — auth lives on the hub. Send unauthenticated users
+  // to the hub's sign-in with a `next` hint back to the page they wanted.
+  if (!user && !isApi) {
+    const hubUrl = process.env.NEXT_PUBLIC_HUB_URL || ''
+    const nextPath = request.nextUrl.pathname + request.nextUrl.search
+    return NextResponse.redirect(`${hubUrl}/sign-in?next=${encodeURIComponent(nextPath)}`)
   }
 
   return response

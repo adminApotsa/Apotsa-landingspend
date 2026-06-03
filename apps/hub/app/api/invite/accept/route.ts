@@ -1,11 +1,10 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@apotsa/auth/server'
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { invites, users, notifications } from '@/lib/db/schema'
+import { db, invites, users, notifications } from '@apotsa/db'
 import { eq } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { limit, getClientIp } from '@/lib/ratelimit'
+import { createAdminClient } from '@apotsa/auth/admin'
+import { limit, getClientIp } from '@apotsa/auth/ratelimit'
 
 export async function POST(request: Request) {
   try {
