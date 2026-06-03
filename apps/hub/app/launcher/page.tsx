@@ -1,55 +1,51 @@
 import { requireUser } from '@apotsa/auth'
+import { db, products, subscriptions } from '@apotsa/db'
+import { and, asc, eq } from 'drizzle-orm'
 import { SignOutButton } from './SignOutButton'
 
-// Spend product origin. Phase 2 replaces this hand-rolled grid with a launcher
-// driven by the company's `subscriptions` rows + per-product deep links.
+// Spend product origin — used as the fallback deep link when a product row has
+// no explicit deep_link_base (only Spend is live today).
 const spendUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001'
-
-interface Product {
-  slug: string
-  name: string
-  description: string
-  href: string | null
-  status: 'available' | 'coming-soon'
-  when?: string
-}
-
-const products: Product[] = [
-  {
-    slug: 'spend',
-    name: 'Spend',
-    description: 'Expenses, approvals, GST reconciliation, and instant UPI reimbursements.',
-    href: `${spendUrl}/dashboard`,
-    status: 'available',
-  },
-  {
-    slug: 'cards',
-    name: 'Corporate Cards',
-    description: 'Issue, freeze, and reconcile cards from the same policy engine.',
-    href: null,
-    status: 'coming-soon',
-    when: 'Q2 2026',
-  },
-  {
-    slug: 'crm',
-    name: 'Employee CRM',
-    description: 'One employee record across every finance workflow.',
-    href: null,
-    status: 'coming-soon',
-    when: 'Q3 2026',
-  },
-  {
-    slug: 'travel',
-    name: 'Travel',
-    description: 'Bookings, per-diem, and reimbursements stitched into one trip.',
-    href: null,
-    status: 'coming-soon',
-    when: 'Q4 2026',
-  },
-]
 
 export default async function LauncherPage() {
   const user = await requireUser()
+
+  // Every product in the catalogue, left-joined to THIS company's subscription
+  // (if any), ordered for display.
+  const rows = await db
+    .select({
+      slug: products.slug,
+      name: products.name,
+      description: products.description,
+      status: products.status,
+      deepLinkBase: products.deepLinkBase,
+      subStatus: subscriptions.status,
+      subExpiresAt: subscriptions.expiresAt,
+    })
+    .from(products)
+    .leftJoin(
+      subscriptions,
+      and(
+        eq(subscriptions.productSlug, products.slug),
+        eq(subscriptions.companyId, user.companyId),
+      ),
+    )
+    .orderBy(asc(products.sortOrder))
+
+  const now = new Date()
+  const tiles = rows.map((p) => {
+    const entitled =
+      p.subStatus === 'active' && (!p.subExpiresAt || p.subExpiresAt > now)
+    const launchable = p.status === 'available' && entitled
+    return {
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      comingSoon: p.status === 'coming_soon',
+      launchable,
+      href: launchable ? p.deepLinkBase ?? `${spendUrl}/dashboard` : null,
+    }
+  })
 
   return (
     <div className="min-h-screen bg-stone-50">
@@ -74,8 +70,8 @@ export default async function LauncherPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {products.map((product) =>
-            product.status === 'available' && product.href ? (
+          {tiles.map((product) =>
+            product.launchable && product.href ? (
               <a
                 key={product.slug}
                 href={product.href}
@@ -100,7 +96,7 @@ export default async function LauncherPage() {
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-semibold text-stone-500">{product.name}</h2>
                   <span className="text-xs font-medium text-stone-500 bg-stone-100 rounded-full px-2.5 py-1">
-                    {product.when ?? 'Coming soon'}
+                    {product.comingSoon ? 'Coming soon' : 'Contact sales'}
                   </span>
                 </div>
                 <p className="text-sm text-stone-500 mt-2 leading-relaxed">{product.description}</p>
