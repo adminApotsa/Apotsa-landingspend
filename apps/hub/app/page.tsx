@@ -150,20 +150,20 @@ export default function Home2Page() {
         {/* NAV */}
         <nav className="nav">
           <div className="inner">
-            <a className="brand" href="#">
+            <a className="brand" href="/">
               <BrandMark />
               Apotsa
             </a>
             <div className="nav-menu">
               <div className="nav-item has-mega">
-                <a href="#">
+                <a href="/products">
                   Products <span className="caret" />
                 </a>
                 <div className="mega" role="menu">
                   <div className="mega-grid">
                     <div className="mega-col">
                       <div className="mega-col-lbl">Spend</div>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products/spend-management">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <rect x="3" y="4" width="12" height="10" rx="1.5" />
@@ -175,7 +175,7 @@ export default function Home2Page() {
                           <div className="mega-s">Capture, route and pay in one flow</div>
                         </div>
                       </a>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products/cards">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <rect x="2.5" y="5" width="13" height="8" rx="1.5" />
@@ -190,7 +190,7 @@ export default function Home2Page() {
                           <div className="mega-s">Issue, freeze, reconcile in one place</div>
                         </div>
                       </a>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M3 9a6 6 0 0 1 10-4.5" />
@@ -207,7 +207,7 @@ export default function Home2Page() {
                     </div>
                     <div className="mega-col">
                       <div className="mega-col-lbl">Compliance</div>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <rect x="3.5" y="2.5" width="11" height="13" rx="1.5" />
@@ -220,7 +220,7 @@ export default function Home2Page() {
                           <div className="mega-s">Auto-match GSTR-2B, recover ITC</div>
                         </div>
                       </a>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="9" cy="9" r="6.5" />
@@ -232,7 +232,7 @@ export default function Home2Page() {
                           <div className="mega-s">Policy-based routing &amp; exceptions</div>
                         </div>
                       </a>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M5 3h5l3 3v9H5z" />
@@ -248,7 +248,7 @@ export default function Home2Page() {
                     </div>
                     <div className="mega-col">
                       <div className="mega-col-lbl">Workforce</div>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="9" cy="6.5" r="2.5" />
@@ -262,7 +262,7 @@ export default function Home2Page() {
                           <div className="mega-s">One record across every workflow</div>
                         </div>
                       </a>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M2.5 11l13-6-3 11-3-4.5z" />
@@ -276,7 +276,7 @@ export default function Home2Page() {
                           <div className="mega-s">Bookings, per-diem, GL in one trip</div>
                         </div>
                       </a>
-                      <a className="mega-item" href="#">
+                      <a className="mega-item" href="/products">
                         <span className="mega-ic">
                           <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                             <rect x="3" y="3" width="12" height="12" rx="1.5" />
@@ -290,7 +290,7 @@ export default function Home2Page() {
                         </div>
                       </a>
                     </div>
-                    <a className="mega-feat" href="#">
+                    <a className="mega-feat" href="/products/cards">
                       <div>
                         <div className="mega-feat-tag">Featured · Q2 2026</div>
                         <div className="mega-feat-title">Corporate Cards are coming.</div>
@@ -303,13 +303,13 @@ export default function Home2Page() {
                   </div>
                 </div>
               </div>
-              <a href="#">Pricing</a>
-              <a href="#">Customers</a>
-              <a href="#">Demo</a>
+              <a href="/pricing">Pricing</a>
+              <a href="/customers">Customers</a>
+              <a href="/demo">Demo</a>
             </div>
             <div className="nav-ctas">
-              <a className="signin" href="#">Sign in</a>
-              <a className="btn btn-primary" href="#">
+              <a className="signin" href="/sign-in">Sign in</a>
+              <a className="btn btn-primary" href="/sign-up">
                 Get started <span className="btn-arrow" />
               </a>
             </div>
@@ -330,10 +330,10 @@ export default function Home2Page() {
               without losing control.
             </p>
             <div className="hero-ctas reveal delay-3">
-              <a className="btn btn-primary btn-lg" href="#">
+              <a className="btn btn-primary btn-lg" href="/sign-up">
                 Start free trial <span className="btn-arrow" />
               </a>
-              <a className="btn btn-ghost btn-lg" href="#">Book a demo</a>
+              <a className="btn btn-ghost btn-lg" href="/demo">Book a demo</a>
             </div>
             <div className="hero-note reveal delay-4">Free for teams under 10 · No credit card required</div>
           </div>
@@ -507,7 +507,7 @@ export default function Home2Page() {
                             <ul className="acc-list">
                               {item.bullets.map((b) => <li key={b}>{b}</li>)}
                             </ul>
-                            {item.learnMore && <a className="learn" href="#">Learn more →</a>}
+                            {item.learnMore && <a className="learn" href="/products/spend-management">Learn more →</a>}
                           </div>
                           <div className="right">
                             <div className="acc-image" />
@@ -554,8 +554,8 @@ export default function Home2Page() {
             </div>
 
             <div className="ent-ctas">
-              <a className="btn btn-primary btn-lg" href="#">Talk to sales</a>
-              <a className="link" href="#">
+              <a className="btn btn-primary btn-lg" href="/demo">Talk to sales</a>
+              <a className="link" href="/pricing">
                 View Pricing <span className="btn-arrow" />
               </a>
             </div>
@@ -620,10 +620,10 @@ export default function Home2Page() {
               and faster payouts.
             </p>
             <div className="cta-ctas">
-              <a className="btn btn-primary btn-lg" href="#">
+              <a className="btn btn-primary btn-lg" href="/sign-up">
                 Start free trial <span className="btn-arrow" />
               </a>
-              <a className="btn btn-ghost btn-lg" href="#">Book a demo</a>
+              <a className="btn btn-ghost btn-lg" href="/demo">Book a demo</a>
             </div>
             <div className="cta-meta">Spend policy · Approvals · Cards · GST · Built in Bangalore</div>
           </div>
@@ -633,7 +633,7 @@ export default function Home2Page() {
         <footer className="foot">
           <div className="foot-inner">
             <div>
-              <a className="brand" href="#">
+              <a className="brand" href="/">
                 <BrandMark />
                 Apotsa
               </a>
@@ -642,47 +642,47 @@ export default function Home2Page() {
             <div>
               <h5>Products</h5>
               <ul>
-                <li><a href="#">Spend Management</a></li>
-                <li><a href="#">Corporate Cards</a></li>
+                <li><a href="/products/spend-management">Spend Management</a></li>
+                <li><a href="/products/cards">Corporate Cards</a></li>
                 <li><a className="soon" href="#">Employee CRM</a></li>
                 <li><a className="soon" href="#">Travel Management</a></li>
-                <li><a href="#">Pricing</a></li>
+                <li><a href="/pricing">Pricing</a></li>
               </ul>
             </div>
             <div>
               <h5>Company</h5>
               <ul>
-                <li><a href="#">About</a></li>
-                <li><a href="#">Customers</a></li>
-                <li><a href="#">Careers</a></li>
-                <li><a href="#">Contact</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/customers">Customers</a></li>
+                <li><a href="/careers">Careers</a></li>
+                <li><a href="/contact">Contact</a></li>
               </ul>
             </div>
             <div>
               <h5>Resources</h5>
               <ul>
-                <li><a href="#">Documentation</a></li>
-                <li><a href="#">Help Center</a></li>
-                <li><a href="#">API Reference</a></li>
-                <li><a href="#">Changelog</a></li>
+                <li><a href="/docs">Documentation</a></li>
+                <li><a href="/help">Help Center</a></li>
+                <li><a href="/api-reference">API Reference</a></li>
+                <li><a href="/changelog">Changelog</a></li>
               </ul>
             </div>
             <div>
               <h5>Legal</h5>
               <ul>
-                <li><a href="#">Privacy Policy</a></li>
-                <li><a href="#">Terms of Service</a></li>
-                <li><a href="#">Security</a></li>
-                <li><a href="#">DPA</a></li>
+                <li><a href="/privacy">Privacy Policy</a></li>
+                <li><a href="/terms">Terms of Service</a></li>
+                <li><a href="/security">Security</a></li>
+                <li><a href="/dpa">DPA</a></li>
               </ul>
             </div>
           </div>
           <div className="foot-bottom">
             <div>© 2026 APOTSA Technologies Pvt Ltd. Built in Bangalore.</div>
             <div className="links">
-              <a href="#">Privacy</a>
-              <a href="#">Terms</a>
-              <a href="#">Security</a>
+              <a href="/privacy">Privacy</a>
+              <a href="/terms">Terms</a>
+              <a href="/security">Security</a>
             </div>
           </div>
         </footer>
