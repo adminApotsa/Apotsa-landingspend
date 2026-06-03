@@ -9,6 +9,7 @@ import {
   real,
   json,
   date,
+  boolean,
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -63,6 +64,16 @@ export const itcStatusEnum = pgEnum("itc_status", [
   "unmatched",
 ]);
 
+export const productStatusEnum = pgEnum("product_status", [
+  "available",
+  "coming_soon",
+]);
+
+export const subscriptionStatusEnum = pgEnum("subscription_status", [
+  "active",
+  "suspended",
+]);
+
 // ─── Tables ──────────────────────────────────────────────────────────────────
 
 export const companies = pgTable("companies", {
@@ -89,6 +100,7 @@ export const users = pgTable(
     departmentId: text("department_id"),
     avatarUrl: text("avatar_url"),
     onboardingCompleted: text("onboarding_completed").default("false"),
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
     bankAccountNumber: text("bank_account_number"),
     bankIfsc: text("bank_ifsc"),
     upiId: text("upi_id"),
@@ -356,6 +368,40 @@ export const auditLogs = pgTable(
   ]
 );
 
+// Product catalog — one row per APOTSA product. Drives the launcher and entitlements.
+export const products = pgTable("products", {
+  slug: text("slug").primaryKey(), // spend | cards | travel | crm
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  status: productStatusEnum("status").notNull().default("coming_soon"),
+  deepLinkBase: text("deep_link_base"),
+  sortOrder: smallint("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+// Which products a company is entitled to. One row per (company, product).
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    productSlug: text("product_slug")
+      .notNull()
+      .references(() => products.slug),
+    status: subscriptionStatusEnum("status").notNull().default("active"),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("subscriptions_company_product_idx").on(t.companyId, t.productSlug),
+    index("subscriptions_company_id_idx").on(t.companyId),
+  ]
+);
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type Company = typeof companies.$inferSelect;
@@ -371,3 +417,5 @@ export type AuditLog = typeof auditLogs.$inferSelect;
 export type Gstr2bUpload = typeof gstr2bUploads.$inferSelect;
 export type GstReconciliation = typeof gstReconciliations.$inferSelect;
 export type CardWaitlist = typeof cardWaitlist.$inferSelect;
+export type Product = typeof products.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;
