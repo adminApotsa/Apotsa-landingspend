@@ -1,4 +1,10 @@
 import type { NextConfig } from "next";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Monorepo workspace root (apps/spend → ../../). Turbopack needs this so it can
+// resolve pnpm-hoisted dependencies in the root node_modules/.pnpm store.
+const workspaceRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // Baseline security headers applied to every response. The CSP keeps
 // 'unsafe-inline'/'unsafe-eval' to remain compatible with Next.js + framer-motion;
@@ -36,7 +42,7 @@ const nextConfig: NextConfig = {
     },
   },
   turbopack: {
-    root: process.cwd(),
+    root: workspaceRoot,
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
