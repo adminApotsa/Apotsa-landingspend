@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { CalendarClock, CheckCircle2, MonitorPlay, ShieldCheck } from 'lucide-react'
+import { BookDemoButton } from '@/components/BookDemoButton'
+import { DemoCalendar } from './DemoCalendar'
 
 export const metadata = {
   title: 'Book a Demo — APOTSA',
@@ -53,14 +55,21 @@ export default function DemoPage() {
             </div>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/sign-up" className="h-11 px-5 rounded-full bg-white text-[#101522] text-sm font-medium inline-flex items-center hover:bg-white/90 transition-colors">
-                Start free trial
-              </Link>
+              <BookDemoButton className="h-11 px-5 rounded-full bg-white text-[#101522] text-sm font-medium inline-flex items-center hover:bg-white/90 transition-colors">
+                Pick a time
+              </BookDemoButton>
               <Link href="mailto:hello@apotsa.com" className="h-11 px-5 rounded-full border border-white/15 text-sm font-medium inline-flex items-center hover:bg-white/5 transition-colors">
                 Email us instead
               </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="max-w-screen-xl mx-auto px-6 md:px-10 pb-20 md:pb-28">
+        <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">Pick a time that works</h2>
+        <div className="mt-6 rounded-[2rem] border border-[rgba(21,28,42,0.08)] bg-white p-2 md:p-4 shadow-[0_24px_80px_rgba(16,21,34,0.08)] overflow-hidden">
+          <DemoCalendar />
         </div>
       </section>
     </main>

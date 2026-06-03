@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Sora, Questrial, DM_Sans, DM_Mono } from 'next/font/google'
+import { BookDemoButton } from '@/components/BookDemoButton'
 import './home.css'
 
 /**
@@ -309,9 +310,9 @@ export default function Home2Page() {
             </div>
             <div className="nav-ctas">
               <a className="signin" href="/sign-in">Sign in</a>
-              <a className="btn btn-primary" href="/sign-up">
-                Get started <span className="btn-arrow" />
-              </a>
+              <BookDemoButton className="btn btn-primary">
+                See a demo <span className="btn-arrow" />
+              </BookDemoButton>
             </div>
           </div>
         </nav>
@@ -330,12 +331,12 @@ export default function Home2Page() {
               without losing control.
             </p>
             <div className="hero-ctas reveal delay-3">
-              <a className="btn btn-primary btn-lg" href="/sign-up">
-                Start free trial <span className="btn-arrow" />
-              </a>
+              <BookDemoButton className="btn btn-primary btn-lg">
+                See a demo <span className="btn-arrow" />
+              </BookDemoButton>
               <a className="btn btn-ghost btn-lg" href="/demo">Book a demo</a>
             </div>
-            <div className="hero-note reveal delay-4">Free for teams under 10 · No credit card required</div>
+            <div className="hero-note reveal delay-4">A 30-minute walkthrough on your own workflows · No card required</div>
           </div>
         </section>
 
@@ -554,7 +555,7 @@ export default function Home2Page() {
             </div>
 
             <div className="ent-ctas">
-              <a className="btn btn-primary btn-lg" href="/demo">Talk to sales</a>
+              <BookDemoButton className="btn btn-primary btn-lg">Talk to sales</BookDemoButton>
               <a className="link" href="/pricing">
                 View Pricing <span className="btn-arrow" />
               </a>
@@ -620,9 +621,9 @@ export default function Home2Page() {
               and faster payouts.
             </p>
             <div className="cta-ctas">
-              <a className="btn btn-primary btn-lg" href="/sign-up">
-                Start free trial <span className="btn-arrow" />
-              </a>
+              <BookDemoButton className="btn btn-primary btn-lg">
+                See a demo <span className="btn-arrow" />
+              </BookDemoButton>
               <a className="btn btn-ghost btn-lg" href="/demo">Book a demo</a>
             </div>
             <div className="cta-meta">Spend policy · Approvals · Cards · GST · Built in Bangalore</div>

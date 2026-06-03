@@ -80,15 +80,15 @@ export default function SignInPage() {
         </form>
 
         <div className="mt-6 flex flex-col gap-3">
-          <p className="text-sm text-stone-600">
-            Don't have an account?{' '}
-            <Link href="/sign-up" className="text-blue-600 hover:text-blue-700 font-medium">
-              Sign up →
-            </Link>
-          </p>
           <Link href="/forgot-password" className="text-sm text-stone-500 hover:text-stone-700">
             Forgot password?
           </Link>
+          <p className="text-sm text-stone-600">
+            New to APOTSA?{' '}
+            <Link href="/" className="text-blue-600 hover:text-blue-700 font-medium">
+              Book a demo →
+            </Link>
+          </p>
         </div>
 
       </div>
