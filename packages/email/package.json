@@ -1,0 +1,23 @@
+{
+  "name": "@apotsa/email",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./templates/InviteEmail": "./templates/InviteEmail.tsx"
+  },
+  "dependencies": {
+    "@react-email/components": "^1.0.12",
+    "resend": "^6.12.3"
+  },
+  "peerDependencies": {
+    "react": "*"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "react": "19.2.4"
+  }
+}
