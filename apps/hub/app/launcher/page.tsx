@@ -1,4 +1,6 @@
-import { requireUser } from '@apotsa/auth'
+import { redirect } from 'next/navigation'
+import { requireUser, isPlatformStaffEmail } from '@apotsa/auth'
+import { createClient } from '@apotsa/auth/server'
 import { db, products, subscriptions } from '@apotsa/db'
 import { and, asc, eq } from 'drizzle-orm'
 import { SignOutButton } from './SignOutButton'
@@ -8,6 +10,16 @@ import { SignOutButton } from './SignOutButton'
 const spendUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001'
 
 export default async function LauncherPage() {
+  // Platform staff have no users row — route them to the admin console rather than
+  // through requireUser (which would otherwise bounce them back to sign-in).
+  const supabase = await createClient()
+  const {
+    data: { user: sbUser },
+  } = await supabase.auth.getUser()
+  if (isPlatformStaffEmail(sbUser?.email)) {
+    redirect('/admin')
+  }
+
   const user = await requireUser()
 
   // Every product in the catalogue, left-joined to THIS company's subscription
