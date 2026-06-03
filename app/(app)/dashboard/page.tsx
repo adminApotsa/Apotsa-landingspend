@@ -38,7 +38,8 @@ async function AdminDashboard({ user }: { user: { companyId: string; name: strin
     const [reimburseResult] = await db
       .select({ cnt: count() })
       .from(reimbursements)
-      .where(eq(reimbursements.status, 'queued'))
+      .innerJoin(expenses, eq(reimbursements.expenseId, expenses.id))
+      .where(and(eq(expenses.companyId, user.companyId), eq(reimbursements.status, 'queued')))
 
     stats = {
       monthlySpend: Number(monthlySpendResult?.total ?? 0),

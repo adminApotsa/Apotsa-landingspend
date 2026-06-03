@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import type { User } from "@/lib/db/schema";
-import { createHmac } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 
 function cfBaseUrl(): string {
   return (process.env.CASHFREE_BASE_URL ?? "https://payout-gamma.cashfree.com").replace(/\/$/, "");
@@ -161,8 +161,23 @@ export async function createTransfer(input: CreateTransferInput): Promise<{ tran
 export function verifyCashfreeWebhook(rawBody: string, signature: string, timestamp: string): boolean {
   const secret = process.env.CASHFREE_WEBHOOK_SECRET;
   if (!secret) throw new Error("CASHFREE_WEBHOOK_SECRET not set");
+  if (!signature) return false;
+
+  // Sanity window against ancient/forged timestamps. The header may be epoch
+  // seconds or milliseconds. Replay of a *valid* event is rendered harmless by
+  // the handler's idempotency, so the window is generous to tolerate retries.
+  const tsNum = Number(timestamp);
+  if (!Number.isFinite(tsNum)) return false;
+  const tsMs = tsNum < 1e12 ? tsNum * 1000 : tsNum;
+  if (Math.abs(Date.now() - tsMs) > 24 * 60 * 60 * 1000) return false;
+
   const expected = createHmac("sha256", secret)
     .update(timestamp + rawBody)
     .digest("base64");
-  return expected === signature;
+
+  // Constant-time comparison to avoid signature timing leaks.
+  const expectedBuf = Buffer.from(expected);
+  const signatureBuf = Buffer.from(signature);
+  if (expectedBuf.length !== signatureBuf.length) return false;
+  return timingSafeEqual(expectedBuf, signatureBuf);
 }

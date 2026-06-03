@@ -46,22 +46,16 @@ Rules:
 - If you can't read a field, set it to null. NEVER hallucinate values.
 - Never wrap output in markdown. Pure JSON only.`;
 
-export async function extractReceiptData(imageUrl: string): Promise<ReceiptExtraction> {
+export async function extractReceiptData(
+  base64: string,
+  contentType: string
+): Promise<ReceiptExtraction> {
   if (!process.env.ANTHROPIC_API_KEY) {
     console.warn("[claude] ANTHROPIC_API_KEY not set; returning empty extraction");
     return EMPTY;
   }
 
   try {
-    const res = await fetch(imageUrl);
-    if (!res.ok) {
-      console.error("[claude] failed to fetch image", res.status);
-      return EMPTY;
-    }
-    const contentType = res.headers.get("content-type") || "image/jpeg";
-    const arrayBuffer = await res.arrayBuffer();
-    const base64 = Buffer.from(arrayBuffer).toString("base64");
-
     if (contentType.startsWith("application/pdf")) {
       return { ...EMPTY, rawText: "PDF receipts must be entered manually" };
     }

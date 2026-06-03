@@ -50,6 +50,7 @@ export async function POST(request: Request) {
   }
 
   if (eventType === 'TRANSFER_SUCCESS') {
+    if (reimbursement.status === 'paid') return NextResponse.json({ ok: true }) // idempotent replay
     await db
       .update(reimbursements)
       .set({ status: 'paid', updatedAt: new Date() })
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
       link: `/reimbursements`,
     })
   } else if (eventType === 'TRANSFER_FAILED' || eventType === 'TRANSFER_REVERSED') {
+    if (reimbursement.status === 'failed') return NextResponse.json({ ok: true }) // idempotent replay
     await db
       .update(reimbursements)
       .set({

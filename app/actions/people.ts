@@ -112,7 +112,7 @@ export async function resendInvite(inviteId: string) {
 
   await db
     .update(invites)
-    .set({ acceptedAt: new Date() })
+    .set({ revokedAt: new Date() })
     .where(eq(invites.id, inviteId))
 
   await logAudit({
@@ -142,7 +142,7 @@ export async function cancelInvite(inviteId: string) {
 
   await db
     .update(invites)
-    .set({ acceptedAt: new Date() })
+    .set({ revokedAt: new Date() })
     .where(eq(invites.id, inviteId))
 
   await logAudit({

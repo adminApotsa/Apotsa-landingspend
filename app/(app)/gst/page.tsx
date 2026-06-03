@@ -98,8 +98,6 @@ export default async function GSTPage() {
         </div>
       </div>
       <GSTClient
-        companyId={user.companyId}
-        userId={user.id}
         uploads={uploads}
         reconciliations={reconciliations}
         stats={stats}

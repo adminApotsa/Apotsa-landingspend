@@ -6,7 +6,6 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Bell, Search } from 'lucide-react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { DEMO_SESSION_COOKIE } from '@/lib/demo-auth'
 
 interface AppTopbarProps {
   userName: string
@@ -40,7 +39,6 @@ export function AppTopbar({ userName, userEmail, unreadCount: initialUnread }: A
   async function handleSignOut() {
     const supabase = createClient()
     await supabase.auth.signOut()
-    document.cookie = `${DEMO_SESSION_COOKIE}=; path=/; max-age=0; SameSite=Lax`
     router.push('/sign-in')
     router.refresh()
   }

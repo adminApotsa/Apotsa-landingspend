@@ -1,10 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { decodeDemoSession } from './lib/demo-auth'
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })
-  const demoSession = decodeDemoSession(request.cookies.get('apotsa_demo_session')?.value)
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -27,10 +25,10 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = demoSession ? { data: { user: demoSession } } : await supabase.auth.getUser()
+  const { data: { user } } = await supabase.auth.getUser()
 
-  const publicRoutes = ['/', '/pricing', '/products', '/customers', '/about', '/invite', '/privacy', '/terms', '/security', '/dpa']
-  const authRoutes = ['/sign-in', '/sign-up', '/auth']
+  const publicRoutes = ['/', '/pricing', '/products', '/customers', '/about', '/demo', '/invite', '/privacy', '/terms', '/security', '/dpa']
+  const authRoutes = ['/sign-in', '/sign-up', '/auth', '/forgot-password']
 
   const isPublic = publicRoutes.some(r =>
     request.nextUrl.pathname === r ||
@@ -39,12 +37,16 @@ export async function proxy(request: NextRequest) {
   const isAuth = authRoutes.some(r =>
     request.nextUrl.pathname.startsWith(r)
   )
+  // API routes enforce their own auth (returning 401 JSON) and include public
+  // endpoints like the Cashfree webhook and invite acceptance — never
+  // edge-redirect them to the HTML sign-in page.
+  const isApi = request.nextUrl.pathname.startsWith('/api')
 
   if (user && isAuth && !request.nextUrl.pathname.startsWith('/auth/callback')) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
-  if (!user && !isPublic && !isAuth) {
+  if (!user && !isPublic && !isAuth && !isApi) {
     return NextResponse.redirect(new URL('/sign-in', request.url))
   }
 

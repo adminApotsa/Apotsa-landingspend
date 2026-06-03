@@ -4,9 +4,16 @@ import { db } from '@/lib/db'
 import { invites, users, notifications } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { limit, getClientIp } from '@/lib/ratelimit'
 
 export async function POST(request: Request) {
   try {
+    const { success } = await limit('invite', getClientIp(request))
+    if (!success) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
+    }
+
     const body = await request.json()
     const { token, name, password } = body
 
@@ -42,7 +49,7 @@ export async function POST(request: Request) {
     const invite = inviteResult[0]
 
     // Verify invite has not already been accepted (acceptedAt is set when used)
-    if (invite.acceptedAt !== null) {
+    if (invite.acceptedAt !== null || invite.revokedAt !== null) {
       return NextResponse.json(
         { error: 'This invitation is no longer valid' },
         { status: 400 }
@@ -56,18 +63,8 @@ export async function POST(request: Request) {
       )
     }
 
-    // Use service role to create user without email confirmation
-    const { createClient: createServiceClient } = await import('@supabase/supabase-js')
-    const supabaseAdmin = createServiceClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false,
-        },
-      }
-    )
+    // Use service role to create the auth user without email confirmation.
+    const supabaseAdmin = createAdminClient()
 
     const { data: authData, error: signUpError } = await supabaseAdmin.auth.admin.createUser({
       email: invite.email,

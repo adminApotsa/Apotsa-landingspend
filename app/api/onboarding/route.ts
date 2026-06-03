@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
 import { randomBytes } from 'crypto'
 import { sendInviteEmail } from '@/lib/email/send'
+import { limit } from '@/lib/ratelimit'
 
 interface InviteInput {
   email: string
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const { success } = await limit('onboarding', user.id)
+  if (!success) return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
 
   const body = await request.json()
   const {
@@ -38,6 +42,12 @@ export async function POST(request: Request) {
     .limit(1)
 
   if (!existing) return NextResponse.json({ error: 'User not found' }, { status: 404 })
+
+  // Onboarding mutates company-wide settings (company profile, departments,
+  // policy, and admin-capable invites) — restrict to company admins.
+  if (existing.role !== 'admin') {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
 
   const dbUser = existing
 
@@ -78,16 +88,33 @@ export async function POST(request: Request) {
     }
   }
 
-  // ── 3. Insert policy ──────────────────────────────────────────────────────
+  // ── 3. Upsert policy (idempotent — onboarding can be re-run) ───────────────
   if (policyData) {
-    await db.insert(policies).values({
-      id: createId(),
-      companyId: dbUser.companyId,
-      autoApproveLimitPaise: policyData.autoApproveBelow,
-      l1ThresholdPaise: policyData.l1ThresholdBelow,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    })
+    const [existingPolicy] = await db
+      .select({ id: policies.id })
+      .from(policies)
+      .where(eq(policies.companyId, dbUser.companyId))
+      .limit(1)
+
+    if (existingPolicy) {
+      await db
+        .update(policies)
+        .set({
+          autoApproveLimitPaise: policyData.autoApproveBelow,
+          l1ThresholdPaise: policyData.l1ThresholdBelow,
+          updatedAt: new Date(),
+        })
+        .where(eq(policies.id, existingPolicy.id))
+    } else {
+      await db.insert(policies).values({
+        id: createId(),
+        companyId: dbUser.companyId,
+        autoApproveLimitPaise: policyData.autoApproveBelow,
+        l1ThresholdPaise: policyData.l1ThresholdBelow,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
   }
 
   // ── 4. Process invites ────────────────────────────────────────────────────
