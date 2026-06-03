@@ -5,8 +5,8 @@ import { useCallback, useEffect } from 'react'
 
 // APOTSA's Cal.com booking. namespace/link/layout come straight from the
 // embed snippet configured in Cal (event type "book-demo", 30-minute).
-export const CAL_LINK = 'apotsa/book-demo'
-export const CAL_NAMESPACE = 'book-demo'
+export const CAL_LINK = 'apotsa/demo'
+export const CAL_NAMESPACE = 'demo'
 const CAL_LAYOUT = 'month_view'
 
 // Initialise the embed once. getCalApi memoises per namespace, so calling this
@@ -16,7 +16,13 @@ function useCalInit() {
     let active = true
     ;(async () => {
       const cal = await getCalApi({ namespace: CAL_NAMESPACE })
-      if (active) cal('ui', { layout: CAL_LAYOUT, hideEventTypeDetails: false })
+      if (active)
+        cal('ui', {
+          theme: 'light',
+          cssVarsPerTheme: { light: { 'cal-brand': '#1747ff' }, dark: { 'cal-brand': '#1747ff' } },
+          hideEventTypeDetails: false,
+          layout: CAL_LAYOUT,
+        })
     })()
     return () => {
       active = false
@@ -34,7 +40,7 @@ export function useCalDemo() {
     const cal = await getCalApi({ namespace: CAL_NAMESPACE })
     cal('modal', {
       calLink: CAL_LINK,
-      config: { layout: CAL_LAYOUT, ...(email ? { email } : {}) },
+      config: { layout: CAL_LAYOUT, theme: 'light', ...(email ? { email } : {}) },
     })
   }, [])
 }
@@ -61,7 +67,7 @@ export function BookDemoButton({
       onClick={onClick}
       data-cal-namespace={CAL_NAMESPACE}
       data-cal-link={CAL_LINK}
-      data-cal-config={JSON.stringify({ layout: CAL_LAYOUT })}
+      data-cal-config={JSON.stringify({ layout: CAL_LAYOUT, theme: 'light' })}
     >
       {children}
     </button>

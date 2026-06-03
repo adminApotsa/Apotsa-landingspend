@@ -9,7 +9,12 @@ export function DemoCalendar() {
   useEffect(() => {
     ;(async () => {
       const cal = await getCalApi({ namespace: CAL_NAMESPACE })
-      cal('ui', { layout: 'month_view', hideEventTypeDetails: false })
+      cal('ui', {
+        theme: 'light',
+        cssVarsPerTheme: { light: { 'cal-brand': '#1747ff' }, dark: { 'cal-brand': '#1747ff' } },
+        hideEventTypeDetails: false,
+        layout: 'month_view',
+      })
     })()
   }, [])
 
@@ -18,7 +23,7 @@ export function DemoCalendar() {
       namespace={CAL_NAMESPACE}
       calLink={CAL_LINK}
       style={{ width: '100%', height: '660px', overflow: 'scroll' }}
-      config={{ layout: 'month_view' }}
+      config={{ layout: 'month_view', theme: 'light' }}
     />
   )
 }
