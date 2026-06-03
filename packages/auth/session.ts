@@ -1,0 +1,36 @@
+import { createClient } from './server'
+import { redirect } from 'next/navigation'
+import { db, users, companies } from '@apotsa/db'
+import { eq } from 'drizzle-orm'
+
+export async function getAuthUser() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const result = await db
+    .select()
+    .from(users)
+    .leftJoin(companies, eq(users.companyId, companies.id))
+    .where(eq(users.supabaseUserId, user.id))
+    .limit(1)
+
+  if (!result[0]) return null
+
+  return {
+    ...result[0].users,
+    company: result[0].companies,
+  }
+}
+
+export async function requireUser() {
+  const user = await getAuthUser()
+  if (!user) redirect('/sign-in')
+  return user
+}
+
+export async function requireRole(roles: string[]) {
+  const user = await requireUser()
+  if (!roles.includes(user.role)) redirect('/dashboard')
+  return user
+}

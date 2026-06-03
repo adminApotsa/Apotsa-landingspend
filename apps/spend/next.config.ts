@@ -32,6 +32,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["@apotsa/auth", "@apotsa/db"],
   experimental: {
     serverActions: {
       allowedOrigins: [

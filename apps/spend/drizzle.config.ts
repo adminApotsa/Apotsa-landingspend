@@ -4,7 +4,7 @@ import { config } from 'dotenv'
 config({ path: '.env.local' })
 
 export default {
-  schema: './lib/db/schema.ts',
+  schema: '../../packages/db/schema.ts',
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {

@@ -6,6 +6,22 @@
   "main": "./index.ts",
   "types": "./index.ts",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./server": "./server.ts",
+    "./client": "./client.ts",
+    "./admin": "./admin.ts",
+    "./ratelimit": "./ratelimit.ts",
+    "./safe-redirect": "./safe-redirect.ts"
+  },
+  "dependencies": {
+    "@apotsa/db": "workspace:*",
+    "@supabase/ssr": "^0.10.3",
+    "@supabase/supabase-js": "^2.105.4",
+    "@upstash/ratelimit": "^2.0.8",
+    "@upstash/redis": "^1.38.0",
+    "drizzle-orm": "^0.45.2"
+  },
+  "peerDependencies": {
+    "next": "*"
   }
 }
