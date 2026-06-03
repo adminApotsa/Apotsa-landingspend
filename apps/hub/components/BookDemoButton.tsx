@@ -47,15 +47,18 @@ export function useCalDemo() {
 export function BookDemoButton({
   className,
   children,
+  onClick,
 }: {
   className?: string
   children: React.ReactNode
+  onClick?: () => void
 }) {
   useCalInit()
   return (
     <button
       type="button"
       className={className}
+      onClick={onClick}
       data-cal-namespace={CAL_NAMESPACE}
       data-cal-link={CAL_LINK}
       data-cal-config={JSON.stringify({ layout: CAL_LAYOUT })}

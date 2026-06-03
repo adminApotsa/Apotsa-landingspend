@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ChevronDown, X } from 'lucide-react'
+import { BookDemoButton } from '@/components/BookDemoButton'
 
 const products = [
   { name: 'Spend Management', href: '/products/spend-management', status: 'Available now', disabled: false },
@@ -116,12 +117,9 @@ export function MarketingNav() {
 
           <div className="hidden md:flex items-center gap-4">
             <Link href="/sign-in" className="text-sm text-[#6b6560] hover:text-[#0c0a08] transition-colors">Sign in</Link>
-            <Link
-              href="/sign-up"
-              className="text-sm font-medium px-4 h-9 rounded-full flex items-center bg-[#1747ff] text-white hover:bg-[#143ee0] transition-colors"
-            >
-              Get started
-            </Link>
+            <BookDemoButton className="text-sm font-medium px-4 h-9 rounded-full flex items-center bg-[#1747ff] text-white hover:bg-[#143ee0] transition-colors">
+              See a demo
+            </BookDemoButton>
           </div>
 
           {/* Mobile toggle */}
@@ -170,10 +168,12 @@ export function MarketingNav() {
                 className="h-12 rounded-full border border-[rgba(21,28,42,0.09)] flex items-center justify-center text-sm text-[#0c0a08]">
                 Sign in
               </Link>
-              <Link href="/sign-up" onClick={() => setMobileOpen(false)}
-                className="h-12 rounded-full flex items-center justify-center text-sm font-medium bg-[#1747ff] text-white">
-                Get started
-              </Link>
+              <BookDemoButton
+                onClick={() => setMobileOpen(false)}
+                className="h-12 w-full rounded-full flex items-center justify-center text-sm font-medium bg-[#1747ff] text-white"
+              >
+                See a demo
+              </BookDemoButton>
             </div>
           </div>
         </div>
