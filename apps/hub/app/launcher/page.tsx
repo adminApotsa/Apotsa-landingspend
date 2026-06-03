@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { requireUser, isPlatformStaffEmail } from '@apotsa/auth'
+import { getAuthUser, isPlatformStaffEmail } from '@apotsa/auth'
 import { createClient } from '@apotsa/auth/server'
 import { db, products, subscriptions } from '@apotsa/db'
 import { and, asc, eq } from 'drizzle-orm'
@@ -10,17 +10,26 @@ import { SignOutButton } from './SignOutButton'
 const spendUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001'
 
 export default async function LauncherPage() {
-  // Platform staff have no users row — route them to the admin console rather than
-  // through requireUser (which would otherwise bounce them back to sign-in).
   const supabase = await createClient()
   const {
     data: { user: sbUser },
   } = await supabase.auth.getUser()
-  if (isPlatformStaffEmail(sbUser?.email)) {
-    redirect('/admin')
-  }
+  // Not signed in → sign-in. Platform staff (no users row) → admin console.
+  if (!sbUser) redirect('/sign-in')
+  if (isPlatformStaffEmail(sbUser.email)) redirect('/admin')
 
-  const user = await requireUser()
+  // Authenticated but with no provisioned account (e.g. a Supabase auth user
+  // created directly in the dashboard rather than via /admin). Show a clear
+  // message instead of redirecting to /sign-in — the proxy would bounce a
+  // signed-in user straight back here, causing a redirect loop.
+  const user = await getAuthUser()
+  if (!user) {
+    return <NotProvisioned email={sbUser.email ?? ''} />
+  }
+  // First login: staff-provisioned users must rotate their temp password.
+  if (user.mustChangePassword) {
+    redirect(`${process.env.NEXT_PUBLIC_AUTH_URL ?? ''}/change-password`)
+  }
 
   // Every product in the catalogue, left-joined to THIS company's subscription
   // (if any), ordered for display.
@@ -117,6 +126,26 @@ export default async function LauncherPage() {
           )}
         </div>
       </main>
+    </div>
+  )
+}
+
+// Signed in, but no provisioned account in our DB. Breaks the sign-in redirect
+// loop with a clear message + a way out.
+function NotProvisioned({ email }: { email: string }) {
+  return (
+    <div className="min-h-screen bg-stone-50 flex items-center justify-center px-6">
+      <div className="max-w-md text-center">
+        <h1 className="text-2xl font-semibold text-stone-900">Account not set up yet</h1>
+        <p className="text-stone-600 mt-3 leading-relaxed">
+          You&apos;re signed in as <span className="font-medium text-stone-900">{email}</span>, but
+          this account hasn&apos;t been provisioned for any APOTSA product yet. Ask your
+          administrator to set you up in the admin console, then sign in again.
+        </p>
+        <div className="mt-8 flex items-center justify-center">
+          <SignOutButton />
+        </div>
+      </div>
     </div>
   )
 }
