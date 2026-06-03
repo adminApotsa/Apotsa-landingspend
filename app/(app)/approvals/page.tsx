@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { expenses, users as usersTable, departments, approvals } from '@/lib/db/schema'
 import { eq, and, desc, or } from 'drizzle-orm'
 import { formatINR } from '@/lib/utils'
+import { getSignedReceiptUrls } from '@/lib/supabase/storage'
 import { ApprovalsClient } from './ApprovalsClient'
 
 export default async function ApprovalsPage() {
@@ -105,6 +106,15 @@ export default async function ApprovalsPage() {
     }
   } catch {
     // DB not ready
+  }
+
+  // Receipts live in a private bucket — convert stored paths to short-lived signed URLs.
+  try {
+    const signed = await getSignedReceiptUrls([...pendingRows, ...allRows].map(r => r.receiptUrl))
+    pendingRows = pendingRows.map(r => ({ ...r, receiptUrl: r.receiptUrl ? signed.get(r.receiptUrl) ?? null : null }))
+    allRows = allRows.map(r => ({ ...r, receiptUrl: r.receiptUrl ? signed.get(r.receiptUrl) ?? null : null }))
+  } catch {
+    // Signing unavailable — leave values as-is.
   }
 
   return (

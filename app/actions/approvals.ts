@@ -22,6 +22,11 @@ export async function approveExpense(expenseId: string, comment?: string) {
     throw new Error('Expense not found')
   }
 
+  // Separation of duties: nobody approves their own expense.
+  if (expense.submittedById === user.id) {
+    throw new Error('You cannot approve your own expense')
+  }
+
   if (expense.currentApproverId !== user.id && user.role !== 'admin' && user.role !== 'finance_manager') {
     throw new Error('Not authorized to approve this expense')
   }

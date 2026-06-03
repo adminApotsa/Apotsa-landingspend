@@ -26,7 +26,8 @@ export function SubmitExpenseForm({ departments, defaultDepartmentId, categories
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
+  const [receiptPath, setReceiptPath] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [extracting, setExtracting] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -60,20 +61,21 @@ export function SubmitExpenseForm({ departments, defaultDepartmentId, categories
     if (!file) return
     setError(null)
     setUploading(true)
+    setPreviewUrl(URL.createObjectURL(file))
 
     try {
       const fd = new FormData()
       fd.append('file', file)
       const uploadRes = await fetch('/api/upload', { method: 'POST', body: fd })
-      const uploadData = await uploadRes.json() as { url?: string; error?: string }
+      const uploadData = await uploadRes.json() as { path?: string; error?: string }
 
-      if (!uploadRes.ok || !uploadData.url) {
+      if (!uploadRes.ok || !uploadData.path) {
         setError(uploadData.error ?? 'Upload failed')
         setUploading(false)
         return
       }
 
-      setReceiptUrl(uploadData.url)
+      setReceiptPath(uploadData.path)
       setUploading(false)
 
       // OCR extraction
@@ -81,7 +83,7 @@ export function SubmitExpenseForm({ departments, defaultDepartmentId, categories
       const ocrRes = await fetch('/api/ocr', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: uploadData.url }),
+        body: JSON.stringify({ path: uploadData.path }),
       })
       const ocr = await ocrRes.json() as OcrResult
       setExtracting(false)
@@ -117,7 +119,7 @@ export function SubmitExpenseForm({ departments, defaultDepartmentId, categories
         category,
         departmentId,
         description: description || null,
-        receiptUrl,
+        receiptUrl: receiptPath,
         isDraft,
       })
     } catch (err) {
@@ -266,16 +268,16 @@ export function SubmitExpenseForm({ departments, defaultDepartmentId, categories
         <div className="bg-white rounded-2xl border border-stone-200 p-6">
           <h2 className="font-semibold text-stone-900 mb-4">Receipt</h2>
 
-          {receiptUrl ? (
+          {previewUrl ? (
             <div className="relative">
               <img
-                src={receiptUrl}
+                src={previewUrl}
                 alt="Receipt"
                 className="w-full rounded-xl border border-stone-200 object-cover max-h-64"
                 onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
               />
               <button
-                onClick={() => { setReceiptUrl(null); if (fileRef.current) fileRef.current.value = '' }}
+                onClick={() => { setReceiptPath(null); setPreviewUrl(null); if (fileRef.current) fileRef.current.value = '' }}
                 className="absolute top-2 right-2 h-7 w-7 bg-white rounded-full border border-stone-200 flex items-center justify-center hover:bg-stone-50 shadow-sm"
               >
                 <X className="h-3.5 w-3.5 text-stone-600" />
@@ -318,7 +320,7 @@ export function SubmitExpenseForm({ departments, defaultDepartmentId, categories
             className="hidden"
           />
 
-          {!receiptUrl && (
+          {!previewUrl && (
             <p className="text-xs text-stone-400 mt-3 text-center">
               AI will auto-fill the form from your receipt
             </p>

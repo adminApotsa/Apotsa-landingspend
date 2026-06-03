@@ -47,7 +47,7 @@ export default async function PeoplePage() {
     const inviteData = await db
       .select()
       .from(invites)
-      .where(and(eq(invites.companyId, user.companyId), isNull(invites.acceptedAt)))
+      .where(and(eq(invites.companyId, user.companyId), isNull(invites.acceptedAt), isNull(invites.revokedAt)))
       .orderBy(desc(invites.createdAt))
       .limit(50)
 

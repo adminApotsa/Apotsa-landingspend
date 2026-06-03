@@ -52,12 +52,12 @@ export async function getRecentNotifications(userId: string, limit = 10) {
   }
 }
 
-export async function markNotificationRead(notificationId: string): Promise<void> {
+export async function markNotificationRead(notificationId: string, userId: string): Promise<void> {
   try {
     await db
       .update(notifications)
       .set({ readAt: new Date() })
-      .where(eq(notifications.id, notificationId));
+      .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)));
   } catch (err) {
     console.error("[notify] markRead failed", err);
   }

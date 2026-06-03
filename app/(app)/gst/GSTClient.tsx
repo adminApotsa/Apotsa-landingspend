@@ -29,8 +29,7 @@ const ITC_CONFIG: Record<string, { label: string; color: string }> = {
 
 type TabFilter = 'all' | 'eligible' | 'blocked' | 'pending' | 'unmatched'
 
-export function GSTClient({ companyId, userId, uploads, reconciliations, stats }: {
-  companyId: string; userId: string;
+export function GSTClient({ uploads, reconciliations, stats }: {
   uploads: Upload[]; reconciliations: Reconciliation[]; stats: Stats;
 }) {
   const router = useRouter()
@@ -54,7 +53,7 @@ export function GSTClient({ companyId, userId, uploads, reconciliations, stats }
       const res = await fetch('/api/gst/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ json: text, period, companyId, userId }),
+        body: JSON.stringify({ json: text, period }),
       })
       const data = await res.json() as { ok?: boolean; error?: string }
       if (!res.ok || !data.ok) {

@@ -28,6 +28,14 @@ export async function submitExpense(formData: z.infer<typeof ExpenseSchema>) {
   const user = await requireUser()
   const parsed = ExpenseSchema.parse(formData)
 
+  // Ensure the chosen department belongs to the user's company.
+  const [dept] = await db
+    .select({ id: departments.id })
+    .from(departments)
+    .where(and(eq(departments.id, parsed.departmentId), eq(departments.companyId, user.companyId)))
+    .limit(1)
+  if (!dept) throw new Error('Invalid department')
+
   // Fetch policy for this company
   const [policy] = await db
     .select()

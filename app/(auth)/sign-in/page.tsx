@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { DEMO_ACCOUNTS, encodeDemoSession, getDemoAccount, DEMO_SESSION_COOKIE } from '@/lib/demo-auth'
 
 export default function SignInPage() {
   const router = useRouter()
@@ -17,15 +16,6 @@ export default function SignInPage() {
     e.preventDefault()
     setLoading(true)
     setError('')
-
-    const demoAccount = getDemoAccount(email, password)
-    if (demoAccount) {
-      document.cookie = `${DEMO_SESSION_COOKIE}=${encodeDemoSession(demoAccount.session)}; path=/; SameSite=Lax`
-      setLoading(false)
-      router.push('/dashboard')
-      router.refresh()
-      return
-    }
 
     const supabase = createClient()
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
@@ -101,29 +91,6 @@ export default function SignInPage() {
           </Link>
         </div>
 
-        <div className="mt-8 rounded-2xl border border-stone-200 bg-stone-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">Demo accounts</p>
-          <p className="mt-2 text-sm text-stone-600">Pick a preset to fill the form and jump into the product quickly.</p>
-          <div className="mt-4 grid gap-2">
-            {DEMO_ACCOUNTS.map((account) => (
-              <button
-                key={account.label}
-                type="button"
-                onClick={() => {
-                  setEmail(account.email)
-                  setPassword(account.password)
-                }}
-                className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-3 py-2 text-left text-sm hover:border-stone-300 transition-colors"
-              >
-                <span className="font-medium text-stone-900">{account.label}</span>
-                <span className="text-stone-500 text-xs">Fill demo login</span>
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-stone-500">
-            Email and password are placeholders for demo use. Connect real seeded users if you want one-click sign-in.
-          </p>
-        </div>
       </div>
 
       {/* Right — testimonial */}

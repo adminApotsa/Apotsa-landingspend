@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { reimbursements, expenses, users } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { eq, and } from 'drizzle-orm'
 import { requireRole } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
 import { notify } from '@/lib/notifications'
@@ -19,7 +19,17 @@ export async function processPayout(reimbursementId: string) {
     .limit(1)
 
   if (!reimbursement) throw new Error('Reimbursement not found')
-  if (reimbursement.status !== 'queued') throw new Error('Already processed')
+
+  const [expense] = await db
+    .select()
+    .from(expenses)
+    .where(eq(expenses.id, reimbursement.expenseId))
+    .limit(1)
+
+  // Tenant isolation: the reimbursement must belong to the actor's company.
+  if (!expense || expense.companyId !== actor.companyId) {
+    throw new Error('Reimbursement not found')
+  }
 
   const [employee] = await db
     .select()
@@ -29,13 +39,15 @@ export async function processPayout(reimbursementId: string) {
 
   if (!employee) throw new Error('Employee not found')
 
-  const [expense] = await db
-    .select()
-    .from(expenses)
-    .where(eq(expenses.id, reimbursement.expenseId))
-    .limit(1)
+  // Atomically claim the payout (queued -> processing). If no row is updated,
+  // another request already claimed it — prevents double payouts under concurrency.
+  const claimed = await db
+    .update(reimbursements)
+    .set({ status: 'processing', updatedAt: new Date() })
+    .where(and(eq(reimbursements.id, reimbursementId), eq(reimbursements.status, 'queued')))
+    .returning({ id: reimbursements.id })
 
-  if (!expense) throw new Error('Expense not found')
+  if (claimed.length === 0) throw new Error('Already processed')
 
   try {
     const beneId = await getOrCreateBeneficiary(employee)
