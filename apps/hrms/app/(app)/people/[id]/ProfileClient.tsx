@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Upload, Download, Trash2 } from 'lucide-react'
 import { updateEmployee, offboardEmployee } from '@/app/actions/people'
+import { createDocument, getDocumentDownloadUrl, deleteDocument } from '@/app/actions/documents'
 
 interface Option { id: string; name: string }
 
@@ -56,6 +57,14 @@ const ROLE_LABELS: Record<string, string> = {
   department_head: 'Manager', employee: 'Employee',
 }
 
+interface DocumentRow {
+  id: string
+  name: string
+  category: string
+  mimeType: string | null
+  createdAt: Date
+}
+
 export function ProfileClient({
   employee,
   canManage,
@@ -66,6 +75,7 @@ export function ProfileClient({
   gradeOptions,
   shiftOptions,
   managerOptions,
+  documents,
 }: {
   employee: Employee
   canManage: boolean
@@ -76,12 +86,64 @@ export function ProfileClient({
   gradeOptions: Option[]
   shiftOptions: Option[]
   managerOptions: Option[]
+  documents: DocumentRow[]
 }) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const [offboarding, setOffboarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [docCategory, setDocCategory] = useState<'kyc' | 'contract' | 'other'>('kyc')
+
+  function handleDocUpload(file: File) {
+    setError(null)
+    startTransition(async () => {
+      try {
+        const formData = new FormData()
+        formData.append('file', file)
+        const res = await fetch('/api/documents/upload', { method: 'POST', body: formData })
+        const data = await res.json() as { path?: string; mimeType?: string; fileSizeBytes?: number; error?: string }
+        if (!res.ok || !data.path) throw new Error(data.error ?? 'Upload failed')
+        await createDocument({
+          userId: employee.id,
+          category: docCategory,
+          name: file.name,
+          storagePath: data.path,
+          mimeType: data.mimeType,
+          fileSizeBytes: data.fileSizeBytes,
+        })
+        router.refresh()
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to upload document')
+      }
+    })
+  }
+
+  function handleDocDownload(id: string) {
+    setError(null)
+    startTransition(async () => {
+      try {
+        const url = await getDocumentDownloadUrl(id)
+        window.open(url, '_blank')
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to open document')
+      }
+    })
+  }
+
+  function handleDocDelete(id: string) {
+    if (!confirm('Delete this document?')) return
+    setError(null)
+    startTransition(async () => {
+      try {
+        await deleteDocument(id)
+        router.refresh()
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to delete document')
+      }
+    })
+  }
 
   function handleSave(formData: FormData) {
     setError(null)
@@ -276,6 +338,56 @@ export function ProfileClient({
           </div>
         </div>
       )}
+
+      <div className="bg-white rounded-2xl border border-stone-200 p-6 mt-4">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-semibold text-stone-900">Documents</h2>
+          <div className="flex items-center gap-2">
+            <select
+              value={docCategory}
+              onChange={(e) => setDocCategory(e.target.value as 'kyc' | 'contract' | 'other')}
+              className="h-8 px-2 border border-stone-200 rounded-lg text-xs bg-white"
+            >
+              <option value="kyc">KYC</option>
+              <option value="contract">Contract</option>
+              <option value="other">Other</option>
+            </select>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,.pdf"
+              className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleDocUpload(f) }}
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isPending}
+              className="h-8 px-3 bg-white border border-stone-200 text-stone-700 text-xs font-medium rounded-lg hover:bg-stone-50 flex items-center gap-1 disabled:opacity-50"
+            >
+              <Upload className="h-3.5 w-3.5" /> Upload
+            </button>
+          </div>
+        </div>
+        <div className="divide-y divide-stone-50">
+          {documents.map((d) => (
+            <div key={d.id} className="flex items-center justify-between py-2.5">
+              <div>
+                <p className="text-sm text-stone-900">{d.name}</p>
+                <p className="text-xs text-stone-400 capitalize">{d.category} · {new Date(d.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => handleDocDownload(d.id)} disabled={isPending} className="h-7 w-7 flex items-center justify-center rounded-lg text-stone-400 hover:text-blue-600 hover:bg-blue-50">
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+                <button onClick={() => handleDocDelete(d.id)} disabled={isPending} className="h-7 w-7 flex items-center justify-center rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+          {documents.length === 0 && <p className="py-6 text-center text-sm text-stone-400">No documents uploaded yet.</p>}
+        </div>
+      </div>
     </div>
   )
 }

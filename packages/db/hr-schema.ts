@@ -62,6 +62,51 @@ export const disbursementStatusEnum = pgEnum("disbursement_status", [
   "failed",
 ]);
 
+export const documentCategoryEnum = pgEnum("document_category", [
+  "kyc",
+  "contract",
+  "policy",
+  "other",
+]);
+
+export const reviewCycleStatusEnum = pgEnum("review_cycle_status", [
+  "open",
+  "closed",
+]);
+
+export const performanceReviewStatusEnum = pgEnum("performance_review_status", [
+  "draft",
+  "submitted",
+  "acknowledged",
+]);
+
+export const ticketStatusEnum = pgEnum("ticket_status", [
+  "open",
+  "in_progress",
+  "resolved",
+  "closed",
+]);
+
+export const assetStatusEnum = pgEnum("asset_status", [
+  "available",
+  "assigned",
+  "retired",
+]);
+
+export const jobPostingStatusEnum = pgEnum("job_posting_status", [
+  "open",
+  "closed",
+]);
+
+export const candidateStageEnum = pgEnum("candidate_stage", [
+  "sourced",
+  "screening",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+]);
+
 // ─── Org structure ───────────────────────────────────────────────────────────
 
 export const legalEntities = pgTable(
@@ -493,6 +538,220 @@ export const payslips = pgTable(
   ]
 );
 
+// ─── Documents & compliance ───────────────────────────────────────────────────
+
+// userId null = company-wide (e.g. a policy); set = belongs to that employee
+// (e.g. KYC/contract). Files live in a private Storage bucket; this row only
+// holds the path — access is via short-lived signed URLs, never a public link.
+export const documents = pgTable(
+  "documents",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id").references(() => users.id),
+    uploadedById: text("uploaded_by_id")
+      .notNull()
+      .references(() => users.id),
+    category: documentCategoryEnum("category").notNull().default("other"),
+    name: text("name").notNull(),
+    storagePath: text("storage_path").notNull(),
+    mimeType: text("mime_type"),
+    fileSizeBytes: integer("file_size_bytes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("documents_company_id_idx").on(t.companyId),
+    index("documents_user_id_idx").on(t.userId),
+  ]
+);
+
+// ─── Performance ──────────────────────────────────────────────────────────────
+
+export const performanceReviewCycles = pgTable(
+  "performance_review_cycles",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    status: reviewCycleStatusEnum("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("review_cycles_company_id_idx").on(t.companyId)]
+);
+
+export const performanceReviews = pgTable(
+  "performance_reviews",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    cycleId: text("cycle_id")
+      .notNull()
+      .references(() => performanceReviewCycles.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    reviewerId: text("reviewer_id")
+      .notNull()
+      .references(() => users.id),
+    rating: integer("rating"), // 1-5
+    strengths: text("strengths"),
+    improvements: text("improvements"),
+    status: performanceReviewStatusEnum("status").notNull().default("draft"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("performance_reviews_cycle_user_idx").on(t.cycleId, t.userId),
+    index("performance_reviews_company_id_idx").on(t.companyId),
+    index("performance_reviews_user_id_idx").on(t.userId),
+  ]
+);
+
+// ─── Helpdesk ─────────────────────────────────────────────────────────────────
+
+export const helpdeskTickets = pgTable(
+  "helpdesk_tickets",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    category: text("category").notNull(),
+    subject: text("subject").notNull(),
+    description: text("description").notNull(),
+    status: ticketStatusEnum("status").notNull().default("open"),
+    assignedToId: text("assigned_to_id").references(() => users.id),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("helpdesk_tickets_company_id_idx").on(t.companyId),
+    index("helpdesk_tickets_user_id_idx").on(t.userId),
+    index("helpdesk_tickets_status_idx").on(t.companyId, t.status),
+  ]
+);
+
+export const helpdeskComments = pgTable(
+  "helpdesk_comments",
+  {
+    id: text("id").primaryKey(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => helpdeskTickets.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("helpdesk_comments_ticket_id_idx").on(t.ticketId)]
+);
+
+// ─── Assets ───────────────────────────────────────────────────────────────────
+
+export const assets = pgTable(
+  "assets",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    serialNumber: text("serial_number"),
+    status: assetStatusEnum("status").notNull().default("available"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("assets_company_id_idx").on(t.companyId)]
+);
+
+export const assetAssignments = pgTable(
+  "asset_assignments",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    assetId: text("asset_id")
+      .notNull()
+      .references(() => assets.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    assignedAt: timestamp("assigned_at", { withTimezone: true }).defaultNow().notNull(),
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+    condition: text("condition"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("asset_assignments_company_id_idx").on(t.companyId),
+    index("asset_assignments_asset_id_idx").on(t.assetId),
+    index("asset_assignments_user_id_idx").on(t.userId),
+  ]
+);
+
+// ─── Recruitment (lightweight ATS) ────────────────────────────────────────────
+
+export const jobPostings = pgTable(
+  "job_postings",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    title: text("title").notNull(),
+    departmentId: text("department_id").references(() => departments.id),
+    description: text("description"),
+    status: jobPostingStatusEnum("status").notNull().default("open"),
+    createdById: text("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("job_postings_company_id_idx").on(t.companyId)]
+);
+
+export const candidates = pgTable(
+  "candidates",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    jobPostingId: text("job_posting_id")
+      .notNull()
+      .references(() => jobPostings.id),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    resumeUrl: text("resume_url"),
+    stage: candidateStageEnum("stage").notNull().default("sourced"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("candidates_company_id_idx").on(t.companyId),
+    index("candidates_job_posting_id_idx").on(t.jobPostingId),
+  ]
+);
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type LegalEntity = typeof legalEntities.$inferSelect;
@@ -512,3 +771,12 @@ export type Holiday = typeof holidays.$inferSelect;
 export type SalaryStructure = typeof salaryStructures.$inferSelect;
 export type PayrollRun = typeof payrollRuns.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
+export type Document = typeof documents.$inferSelect;
+export type PerformanceReviewCycle = typeof performanceReviewCycles.$inferSelect;
+export type PerformanceReview = typeof performanceReviews.$inferSelect;
+export type HelpdeskTicket = typeof helpdeskTickets.$inferSelect;
+export type HelpdeskComment = typeof helpdeskComments.$inferSelect;
+export type Asset = typeof assets.$inferSelect;
+export type AssetAssignment = typeof assetAssignments.$inferSelect;
+export type JobPosting = typeof jobPostings.$inferSelect;
+export type Candidate = typeof candidates.$inferSelect;

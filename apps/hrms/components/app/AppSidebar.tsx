@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Home, Users, Building, Clock, CalendarDays, Wallet,
-  CheckSquare, Briefcase, Settings
+  CheckSquare, Briefcase, Settings, LifeBuoy, UserSearch, FileText
 } from 'lucide-react'
 
 interface NavItem {
@@ -51,17 +51,20 @@ const navGroups: NavGroup[] = [
     title: 'Workflow',
     items: [
       { label: 'Approvals', href: '/approvals', icon: CheckSquare },
+      { label: 'Helpdesk', href: '/helpdesk', icon: LifeBuoy },
     ],
   },
   {
     title: 'HR Operations',
     items: [
       { label: 'HR Ops', href: '/hr-ops', icon: Briefcase, roles: ['admin', 'hr_admin'] },
+      { label: 'Recruitment', href: '/recruitment', icon: UserSearch, roles: ['admin', 'hr_admin'] },
     ],
   },
   {
     title: 'Manage',
     items: [
+      { label: 'Policies', href: '/policies', icon: FileText },
       { label: 'Settings', href: '/settings', icon: Settings },
     ],
   },

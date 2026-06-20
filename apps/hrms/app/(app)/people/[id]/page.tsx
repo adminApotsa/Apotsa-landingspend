@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation'
 import { requireUser } from '@apotsa/auth'
 import {
-  db, users, employeeProfiles, departments, designations, branches, businessUnits, grades, shifts,
+  db, users, employeeProfiles, departments, designations, branches, businessUnits, grades, shifts, documents,
 } from '@apotsa/db'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, desc } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { ProfileClient } from './ProfileClient'
 
@@ -80,6 +80,12 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
       ])
     : [[], [], [], [], [], [], []]
 
+  const employeeDocuments = await db
+    .select()
+    .from(documents)
+    .where(and(eq(documents.companyId, user.companyId), eq(documents.userId, id)))
+    .orderBy(desc(documents.createdAt))
+
   return (
     <ProfileClient
       employee={row}
@@ -91,6 +97,7 @@ export default async function EmployeeProfilePage({ params }: { params: Promise<
       gradeOptions={gradeOptions}
       shiftOptions={shiftOptions}
       managerOptions={managerOptions}
+      documents={employeeDocuments}
     />
   )
 }
