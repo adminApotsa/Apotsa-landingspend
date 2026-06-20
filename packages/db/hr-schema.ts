@@ -41,6 +41,13 @@ export const regularizationStatusEnum = pgEnum("regularization_status", [
   "rejected",
 ]);
 
+export const leaveRequestStatusEnum = pgEnum("leave_request_status", [
+  "pending",
+  "approved",
+  "rejected",
+  "cancelled",
+]);
+
 // ─── Org structure ───────────────────────────────────────────────────────────
 
 export const legalEntities = pgTable(
@@ -275,6 +282,100 @@ export const attendanceRegularizations = pgTable(
   ]
 );
 
+// ─── Leave & holidays ───────────────────────────────────────────────────────
+
+export const leaveTypes = pgTable(
+  "leave_types",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    code: text("code"),
+    annualQuotaDays: real("annual_quota_days").notNull().default(0),
+    carryForwardLimitDays: real("carry_forward_limit_days").notNull().default(0),
+    isPaid: boolean("is_paid").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("leave_types_company_id_idx").on(t.companyId)]
+);
+
+export const leaveBalances = pgTable(
+  "leave_balances",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    leaveTypeId: text("leave_type_id")
+      .notNull()
+      .references(() => leaveTypes.id),
+    year: integer("year").notNull(),
+    allocatedDays: real("allocated_days").notNull().default(0),
+    usedDays: real("used_days").notNull().default(0),
+    carriedForwardDays: real("carried_forward_days").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("leave_balances_user_type_year_idx").on(t.userId, t.leaveTypeId, t.year),
+    index("leave_balances_company_id_idx").on(t.companyId),
+  ]
+);
+
+export const leaveRequests = pgTable(
+  "leave_requests",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    leaveTypeId: text("leave_type_id")
+      .notNull()
+      .references(() => leaveTypes.id),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    totalDays: real("total_days").notNull(),
+    reason: text("reason"),
+    status: leaveRequestStatusEnum("status").notNull().default("pending"),
+    reviewedById: text("reviewed_by_id").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewComment: text("review_comment"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("leave_requests_company_id_idx").on(t.companyId),
+    index("leave_requests_user_id_idx").on(t.userId),
+    index("leave_requests_status_idx").on(t.companyId, t.status),
+  ]
+);
+
+export const holidays = pgTable(
+  "holidays",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    date: date("date").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("holidays_company_id_idx").on(t.companyId),
+    uniqueIndex("holidays_company_date_name_idx").on(t.companyId, t.date, t.name),
+  ]
+);
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type LegalEntity = typeof legalEntities.$inferSelect;
@@ -287,3 +388,7 @@ export type Designation = typeof designations.$inferSelect;
 export type EmployeeProfile = typeof employeeProfiles.$inferSelect;
 export type Attendance = typeof attendance.$inferSelect;
 export type AttendanceRegularization = typeof attendanceRegularizations.$inferSelect;
+export type LeaveType = typeof leaveTypes.$inferSelect;
+export type LeaveBalance = typeof leaveBalances.$inferSelect;
+export type LeaveRequest = typeof leaveRequests.$inferSelect;
+export type Holiday = typeof holidays.$inferSelect;
