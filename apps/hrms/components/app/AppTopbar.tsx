@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Bell, Search } from 'lucide-react'
 import Link from 'next/link'
@@ -57,6 +57,26 @@ export function AppTopbar({ userName, userEmail, unreadCount: initialUnread }: A
       setLoading(false)
     }
   }
+
+  // Live-ish unread count without trusting an unauthenticated Realtime channel:
+  // Supabase Realtime's postgres_changes filter is not a security boundary
+  // unless RLS is enabled on the table (it isn't here — see plan.md), so a
+  // client could otherwise request another company's notifications by setting
+  // its own filter. Polling the existing session-scoped API route instead
+  // keeps every fetch authorized server-side, same as the initial page load.
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/notifications')
+        const data = await res.json() as { items: Notification[]; unreadCount: number }
+        setUnread(data.unreadCount ?? 0)
+        if (notifOpen) setNotifications(data.items ?? [])
+      } catch {
+        // ignore — next poll will retry
+      }
+    }, 25_000)
+    return () => clearInterval(interval)
+  }, [notifOpen])
 
   async function markRead(id: string, link: string | null) {
     await fetch('/api/notifications/read', {
