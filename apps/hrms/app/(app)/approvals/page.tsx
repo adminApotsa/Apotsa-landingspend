@@ -1,5 +1,5 @@
 import { requireUser } from '@apotsa/auth'
-import { db, attendanceRegularizations, leaveRequests, leaveTypes, users } from '@apotsa/db'
+import { db, attendanceRegularizations, leaveRequests, leaveTypes, users, performanceReviews, performanceReviewCycles } from '@apotsa/db'
 import { eq, and, desc } from 'drizzle-orm'
 import { ApprovalsClient } from './ApprovalsClient'
 
@@ -15,6 +15,8 @@ export default async function ApprovalsPage() {
     createdAt: Date
   }> = []
   let myPending: Array<{ id: string; kind: 'attendance' | 'leave'; summary: string; createdAt: Date }> = []
+  let reviewsToSubmit: Array<{ id: string; employeeName: string; cycleName: string }> = []
+  let reviewsToAcknowledge: Array<{ id: string; cycleName: string; rating: number | null; strengths: string | null; improvements: string | null }> = []
 
   try {
     if (canManage) {
@@ -54,6 +56,21 @@ export default async function ApprovalsPage() {
       ...myRegs.map((r) => ({ id: r.id, kind: 'attendance' as const, summary: `Attendance correction · ${r.date} · ${r.reason}`, createdAt: r.createdAt })),
       ...myLeaves.map((l) => ({ id: l.id, kind: 'leave' as const, summary: `${l.leaveTypeName} · ${l.startDate} – ${l.endDate} (${l.totalDays}d)`, createdAt: l.createdAt })),
     ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+
+    const toSubmit = await db
+      .select({ id: performanceReviews.id, employeeName: users.name, cycleName: performanceReviewCycles.name })
+      .from(performanceReviews)
+      .innerJoin(users, eq(performanceReviews.userId, users.id))
+      .innerJoin(performanceReviewCycles, eq(performanceReviews.cycleId, performanceReviewCycles.id))
+      .where(and(eq(performanceReviews.reviewerId, user.id), eq(performanceReviews.status, 'draft')))
+    reviewsToSubmit = toSubmit
+
+    const toAcknowledge = await db
+      .select({ id: performanceReviews.id, cycleName: performanceReviewCycles.name, rating: performanceReviews.rating, strengths: performanceReviews.strengths, improvements: performanceReviews.improvements })
+      .from(performanceReviews)
+      .innerJoin(performanceReviewCycles, eq(performanceReviews.cycleId, performanceReviewCycles.id))
+      .where(and(eq(performanceReviews.userId, user.id), eq(performanceReviews.status, 'submitted')))
+    reviewsToAcknowledge = toAcknowledge
   } catch {
     // DB not ready
   }
@@ -62,9 +79,15 @@ export default async function ApprovalsPage() {
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-stone-900">Approvals</h1>
-        <p className="text-stone-500 mt-1 text-sm">Attendance corrections and leave requests in one inbox.</p>
+        <p className="text-stone-500 mt-1 text-sm">Attendance corrections, leave requests, and performance reviews in one inbox.</p>
       </div>
-      <ApprovalsClient pendingForReview={pendingForReview} myPending={myPending} canManage={canManage} />
+      <ApprovalsClient
+        pendingForReview={pendingForReview}
+        myPending={myPending}
+        canManage={canManage}
+        reviewsToSubmit={reviewsToSubmit}
+        reviewsToAcknowledge={reviewsToAcknowledge}
+      />
     </div>
   )
 }
