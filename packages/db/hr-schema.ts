@@ -1,0 +1,212 @@
+import {
+  pgTable,
+  pgEnum,
+  text,
+  timestamp,
+  integer,
+  real,
+  json,
+  date,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { companies, users, departments } from "./schema";
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+export const employmentTypeEnum = pgEnum("employment_type", [
+  "full_time",
+  "part_time",
+  "contract",
+  "intern",
+]);
+
+export const employmentStatusEnum = pgEnum("employment_status", [
+  "active",
+  "on_leave",
+  "resigned",
+  "terminated",
+]);
+
+// ─── Org structure ───────────────────────────────────────────────────────────
+
+export const legalEntities = pgTable(
+  "legal_entities",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    gstin: text("gstin"),
+    pan: text("pan"),
+    registeredAddress: text("registered_address"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("legal_entities_company_id_idx").on(t.companyId)]
+);
+
+export const businessUnits = pgTable(
+  "business_units",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    code: text("code"),
+    headUserId: text("head_user_id").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("business_units_company_id_idx").on(t.companyId)]
+);
+
+export const branches = pgTable(
+  "branches",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    legalEntityId: text("legal_entity_id").references(() => legalEntities.id),
+    name: text("name").notNull(),
+    address: text("address"),
+    city: text("city"),
+    state: text("state"),
+    pincode: text("pincode"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("branches_company_id_idx").on(t.companyId)]
+);
+
+// Geofenced points used to validate attendance clock-in/out (H4). A branch can
+// have more than one (e.g. separate buildings on one campus).
+export const locations = pgTable(
+  "locations",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    branchId: text("branch_id").references(() => branches.id),
+    name: text("name").notNull(),
+    latitude: real("latitude").notNull(),
+    longitude: real("longitude").notNull(),
+    radiusMeters: integer("radius_meters").notNull().default(150),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("locations_company_id_idx").on(t.companyId)]
+);
+
+export const shifts = pgTable(
+  "shifts",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    startTime: text("start_time").notNull(), // "09:30" — time-of-day, no date component
+    endTime: text("end_time").notNull(),
+    gracePeriodMinutes: integer("grace_period_minutes").notNull().default(15),
+    weeklyOffDays: json("weekly_off_days").$type<number[]>().notNull().default([0, 6]), // 0=Sun..6=Sat
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("shifts_company_id_idx").on(t.companyId)]
+);
+
+export const grades = pgTable(
+  "grades",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    name: text("name").notNull(),
+    rank: integer("rank").notNull().default(0), // lower = more senior; used for sort + approval chains
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("grades_company_id_idx").on(t.companyId)]
+);
+
+export const designations = pgTable(
+  "designations",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    gradeId: text("grade_id").references(() => grades.id),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("designations_company_id_idx").on(t.companyId)]
+);
+
+// ─── Employee profile (1:1 with users) ───────────────────────────────────────
+
+export const employeeProfiles = pgTable(
+  "employee_profiles",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    employeeCode: text("employee_code").notNull(),
+    dateOfBirth: date("date_of_birth"),
+    gender: text("gender"),
+    personalEmail: text("personal_email"),
+    personalPhone: text("personal_phone"),
+    emergencyContactName: text("emergency_contact_name"),
+    emergencyContactPhone: text("emergency_contact_phone"),
+    dateOfJoining: date("date_of_joining").notNull(),
+    probationEndDate: date("probation_end_date"),
+    confirmationDate: date("confirmation_date"),
+    employmentType: employmentTypeEnum("employment_type").notNull().default("full_time"),
+    employmentStatus: employmentStatusEnum("employment_status").notNull().default("active"),
+    resignationDate: date("resignation_date"),
+    lastWorkingDate: date("last_working_date"),
+    reportingManagerId: text("reporting_manager_id").references(() => users.id),
+    departmentId: text("department_id").references(() => departments.id),
+    businessUnitId: text("business_unit_id").references(() => businessUnits.id),
+    legalEntityId: text("legal_entity_id").references(() => legalEntities.id),
+    branchId: text("branch_id").references(() => branches.id),
+    designationId: text("designation_id").references(() => designations.id),
+    gradeId: text("grade_id").references(() => grades.id),
+    shiftId: text("shift_id").references(() => shifts.id),
+    panNumber: text("pan_number"),
+    aadhaarNumber: text("aadhaar_number"),
+    uan: text("uan"),
+    pfNumber: text("pf_number"),
+    esicNumber: text("esic_number"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("employee_profiles_user_id_idx").on(t.userId),
+    uniqueIndex("employee_profiles_company_employee_code_idx").on(t.companyId, t.employeeCode),
+    index("employee_profiles_company_id_idx").on(t.companyId),
+    index("employee_profiles_reporting_manager_id_idx").on(t.reportingManagerId),
+  ]
+);
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+export type LegalEntity = typeof legalEntities.$inferSelect;
+export type BusinessUnit = typeof businessUnits.$inferSelect;
+export type Branch = typeof branches.$inferSelect;
+export type Location = typeof locations.$inferSelect;
+export type Shift = typeof shifts.$inferSelect;
+export type Grade = typeof grades.$inferSelect;
+export type Designation = typeof designations.$inferSelect;
+export type EmployeeProfile = typeof employeeProfiles.$inferSelect;
