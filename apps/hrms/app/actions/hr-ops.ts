@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createId } from '@paralleldrive/cuid2'
-import { eq, and } from 'drizzle-orm'
-import { db, employeeProfiles, performanceReviewCycles, performanceReviews } from '@apotsa/db'
+import { eq, and, or } from 'drizzle-orm'
+import { db, employeeProfiles, performanceReviewCycles, performanceReviews, users } from '@apotsa/db'
 import { requireUser, requireRole } from '@apotsa/auth'
 import { logAudit } from '@/lib/audit'
 import { notify } from '@/lib/notifications'
@@ -68,10 +68,17 @@ export async function closeReviewCycle(id: string) {
 export async function createReview(cycleId: string, userId: string, reviewerId: string) {
   const actor = await requireRole(HR_MANAGERS)
 
+  const [cycle] = await db.select({ id: performanceReviewCycles.id }).from(performanceReviewCycles).where(and(eq(performanceReviewCycles.id, cycleId), eq(performanceReviewCycles.companyId, actor.companyId))).limit(1)
+  if (!cycle) throw new Error('Review cycle not found')
+
+  const companyUsers = await db.select({ id: users.id }).from(users).where(and(eq(users.companyId, actor.companyId), or(eq(users.id, userId), eq(users.id, reviewerId)))).limit(2)
+  if (!companyUsers.some((u) => u.id === userId)) throw new Error('Employee not found')
+  if (!companyUsers.some((u) => u.id === reviewerId)) throw new Error('Reviewer not found')
+
   const existing = await db
     .select({ id: performanceReviews.id })
     .from(performanceReviews)
-    .where(and(eq(performanceReviews.cycleId, cycleId), eq(performanceReviews.userId, userId)))
+    .where(and(eq(performanceReviews.companyId, actor.companyId), eq(performanceReviews.cycleId, cycleId), eq(performanceReviews.userId, userId)))
     .limit(1)
   if (existing[0]) throw new Error('A review already exists for this employee in this cycle')
 

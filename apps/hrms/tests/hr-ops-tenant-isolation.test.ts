@@ -29,7 +29,7 @@ vi.mock('@apotsa/db', async (importOriginal) => {
   }
 })
 
-import { confirmProbation, submitReview, acknowledgeReview } from '@/app/actions/hr-ops'
+import { confirmProbation, submitReview, acknowledgeReview, createReview } from '@/app/actions/hr-ops'
 
 beforeEach(() => {
   h.selectQueue = []
@@ -49,5 +49,20 @@ describe('HRMS HR Ops — tenant isolation & authorization', () => {
   it('rejects acknowledging a review that is not yours', async () => {
     h.selectQueue = [[{ id: 'r1', companyId: 'C1', userId: 'someoneElse', status: 'submitted' }]]
     await expect(acknowledgeReview('r1')).rejects.toThrow('Review not found')
+  })
+
+  it('rejects creating a review for a cycle from another company', async () => {
+    h.selectQueue = [[]] // cycle lookup, scoped to actor.companyId, finds nothing
+    await expect(createReview('cycle-other-company', 'u1', 'rev1')).rejects.toThrow('Review cycle not found')
+  })
+
+  it('rejects creating a review for an employee from another company', async () => {
+    h.selectQueue = [[{ id: 'cycle1' }], [{ id: 'rev1' }]] // companyUsers only contains the reviewer
+    await expect(createReview('cycle1', 'u-other-company', 'rev1')).rejects.toThrow('Employee not found')
+  })
+
+  it('rejects creating a review with a reviewer from another company', async () => {
+    h.selectQueue = [[{ id: 'cycle1' }], [{ id: 'u1' }]] // companyUsers only contains the employee
+    await expect(createReview('cycle1', 'u1', 'rev-other-company')).rejects.toThrow('Reviewer not found')
   })
 })

@@ -36,7 +36,7 @@ vi.mock('@apotsa/db', async (importOriginal) => {
   }
 })
 
-import { reviewLeave, applyLeave } from '@/app/actions/leave'
+import { reviewLeave, applyLeave, allocateLeaveBalance } from '@/app/actions/leave'
 
 beforeEach(() => {
   h.selectQueue = []
@@ -65,5 +65,12 @@ describe('HRMS leave — tenant isolation & balance enforcement', () => {
     await expect(
       applyLeave({ leaveTypeId: 'lt1', startDate: '2026-01-01', endDate: '2026-01-02' })
     ).rejects.toThrow('Insufficient balance')
+  })
+
+  it('rejects allocating a leave balance to an employee from another company', async () => {
+    h.selectQueue = [[]] // target user lookup, scoped to actor.companyId, finds nothing
+    await expect(
+      allocateLeaveBalance({ userId: 'u-other-company', leaveTypeId: 'lt1', year: 2026, allocatedDays: 12 })
+    ).rejects.toThrow('Employee not found')
   })
 })

@@ -40,7 +40,7 @@ vi.mock('@apotsa/db', async (importOriginal) => {
   }
 })
 
-import { disbursePayslip } from '@/app/actions/payroll'
+import { disbursePayslip, upsertSalaryStructure } from '@/app/actions/payroll'
 
 const payslip = { id: 'p1', companyId: 'C1', payrollRunId: 'r1', userId: 'u1', netPayPaise: 50_000_00, periodMonth: 1, periodYear: 2026 }
 const approvedRun = { id: 'r1', status: 'approved' }
@@ -72,5 +72,22 @@ describe('disbursePayslip — tenant isolation & concurrency', () => {
     h.selectQueue = [[payslip], [approvedRun], [employee]]
     h.claimResult = [{ id: 'p1' }]
     await expect(disbursePayslip('p1')).resolves.toBeUndefined()
+  })
+})
+
+describe('upsertSalaryStructure — tenant isolation', () => {
+  it('rejects setting a salary structure for an employee from another company', async () => {
+    h.selectQueue = [[]] // target user lookup, scoped to actor.companyId, finds nothing
+    await expect(
+      upsertSalaryStructure({
+        userId: 'u-other-company',
+        effectiveFrom: '2026-01-01',
+        annualCtcPaise: 12_00_000_00,
+        basicPaise: 50_000_00,
+        hraPaise: 20_000_00,
+        specialAllowancePaise: 10_000_00,
+        professionalTaxPaise: 0,
+      })
+    ).rejects.toThrow('Employee not found')
   })
 })

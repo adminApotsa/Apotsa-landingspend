@@ -28,6 +28,9 @@ export async function upsertSalaryStructure(input: {
   if (!input.userId || !input.effectiveFrom) throw new Error('Employee and effective date are required')
   if (input.basicPaise <= 0) throw new Error('Basic pay must be greater than zero')
 
+  const [targetUser] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, input.userId), eq(users.companyId, actor.companyId))).limit(1)
+  if (!targetUser) throw new Error('Employee not found')
+
   const grossPaise = grossMonthlyPaise({
     basicPaise: input.basicPaise,
     hraPaise: input.hraPaise,
@@ -38,7 +41,7 @@ export async function upsertSalaryStructure(input: {
   await db
     .update(salaryStructures)
     .set({ isActive: false, updatedAt: new Date() })
-    .where(and(eq(salaryStructures.userId, input.userId), eq(salaryStructures.isActive, true)))
+    .where(and(eq(salaryStructures.userId, input.userId), eq(salaryStructures.companyId, actor.companyId), eq(salaryStructures.isActive, true)))
 
   const id = createId()
   await db.insert(salaryStructures).values({

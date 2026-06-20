@@ -69,10 +69,20 @@ export async function allocateLeaveBalance(input: {
 }) {
   const actor = await requireRole(HR_MANAGERS)
 
+  const [targetUser] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, input.userId), eq(users.companyId, actor.companyId))).limit(1)
+  if (!targetUser) throw new Error('Employee not found')
+
   const [existing] = await db
     .select()
     .from(leaveBalances)
-    .where(and(eq(leaveBalances.userId, input.userId), eq(leaveBalances.leaveTypeId, input.leaveTypeId), eq(leaveBalances.year, input.year)))
+    .where(
+      and(
+        eq(leaveBalances.companyId, actor.companyId),
+        eq(leaveBalances.userId, input.userId),
+        eq(leaveBalances.leaveTypeId, input.leaveTypeId),
+        eq(leaveBalances.year, input.year)
+      )
+    )
     .limit(1)
 
   if (existing) {
