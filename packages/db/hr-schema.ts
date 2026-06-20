@@ -4,6 +4,7 @@ import {
   text,
   timestamp,
   integer,
+  bigint,
   real,
   json,
   date,
@@ -46,6 +47,19 @@ export const leaveRequestStatusEnum = pgEnum("leave_request_status", [
   "approved",
   "rejected",
   "cancelled",
+]);
+
+export const payrollRunStatusEnum = pgEnum("payroll_run_status", [
+  "draft",
+  "approved",
+  "paid",
+]);
+
+export const disbursementStatusEnum = pgEnum("disbursement_status", [
+  "pending",
+  "processing",
+  "paid",
+  "failed",
 ]);
 
 // ─── Org structure ───────────────────────────────────────────────────────────
@@ -376,6 +390,109 @@ export const holidays = pgTable(
   ]
 );
 
+// ─── Payroll ──────────────────────────────────────────────────────────────────
+
+// One active row per employee at a time (effectiveFrom + isActive). Past
+// structures are kept for history; payslips snapshot their own computed
+// amounts so they never change retroactively when a structure is edited.
+export const salaryStructures = pgTable(
+  "salary_structures",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    effectiveFrom: date("effective_from").notNull(),
+    annualCtcPaise: bigint("annual_ctc_paise", { mode: "number" }).notNull(),
+    basicPaise: bigint("basic_paise", { mode: "number" }).notNull(), // monthly
+    hraPaise: bigint("hra_paise", { mode: "number" }).notNull().default(0), // monthly
+    specialAllowancePaise: bigint("special_allowance_paise", { mode: "number" }).notNull().default(0), // monthly
+    otherComponents: json("other_components").$type<{ name: string; amountPaise: number }[]>().notNull().default([]), // monthly
+    pfApplicable: boolean("pf_applicable").notNull().default(true),
+    pfWageCeiling: boolean("pf_wage_ceiling").notNull().default(true), // cap PF wage base at the statutory ₹15,000/month ceiling
+    esicApplicable: boolean("esic_applicable").notNull().default(false), // fixed at structure-creation time so a later raise doesn't retroactively change ESIC eligibility
+    professionalTaxPaise: bigint("professional_tax_paise", { mode: "number" }).notNull().default(0), // monthly, HR-entered (varies by state)
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("salary_structures_company_id_idx").on(t.companyId),
+    index("salary_structures_user_id_idx").on(t.userId),
+    index("salary_structures_user_active_idx").on(t.userId, t.isActive),
+  ]
+);
+
+export const payrollRuns = pgTable(
+  "payroll_runs",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    periodMonth: integer("period_month").notNull(), // 1-12
+    periodYear: integer("period_year").notNull(),
+    status: payrollRunStatusEnum("status").notNull().default("draft"),
+    totalGrossPaise: bigint("total_gross_paise", { mode: "number" }).notNull().default(0),
+    totalDeductionsPaise: bigint("total_deductions_paise", { mode: "number" }).notNull().default(0),
+    totalNetPaise: bigint("total_net_paise", { mode: "number" }).notNull().default(0),
+    approvedById: text("approved_by_id").references(() => users.id),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("payroll_runs_company_period_idx").on(t.companyId, t.periodYear, t.periodMonth),
+    index("payroll_runs_company_id_idx").on(t.companyId),
+  ]
+);
+
+export const payslips = pgTable(
+  "payslips",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    payrollRunId: text("payroll_run_id")
+      .notNull()
+      .references(() => payrollRuns.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    periodMonth: integer("period_month").notNull(),
+    periodYear: integer("period_year").notNull(),
+    grossPaise: bigint("gross_paise", { mode: "number" }).notNull(),
+    basicPaise: bigint("basic_paise", { mode: "number" }).notNull(),
+    hraPaise: bigint("hra_paise", { mode: "number" }).notNull(),
+    specialAllowancePaise: bigint("special_allowance_paise", { mode: "number" }).notNull(),
+    otherComponentsPaise: bigint("other_components_paise", { mode: "number" }).notNull().default(0),
+    employerPfPaise: bigint("employer_pf_paise", { mode: "number" }).notNull().default(0),
+    employeePfPaise: bigint("employee_pf_paise", { mode: "number" }).notNull().default(0),
+    employerEsicPaise: bigint("employer_esic_paise", { mode: "number" }).notNull().default(0),
+    employeeEsicPaise: bigint("employee_esic_paise", { mode: "number" }).notNull().default(0),
+    professionalTaxPaise: bigint("professional_tax_paise", { mode: "number" }).notNull().default(0),
+    tdsEstimatedPaise: bigint("tds_estimated_paise", { mode: "number" }).notNull().default(0), // estimate only — see lib/payroll-calc.ts
+    totalDeductionsPaise: bigint("total_deductions_paise", { mode: "number" }).notNull(),
+    netPayPaise: bigint("net_pay_paise", { mode: "number" }).notNull(),
+    disbursementStatus: disbursementStatusEnum("disbursement_status").notNull().default("pending"),
+    cashfreeTransferId: text("cashfree_transfer_id"),
+    disbursementFailureReason: text("disbursement_failure_reason"),
+    disbursedAt: timestamp("disbursed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("payslips_run_user_idx").on(t.payrollRunId, t.userId),
+    index("payslips_company_id_idx").on(t.companyId),
+    index("payslips_user_id_idx").on(t.userId),
+  ]
+);
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type LegalEntity = typeof legalEntities.$inferSelect;
@@ -392,3 +509,6 @@ export type LeaveType = typeof leaveTypes.$inferSelect;
 export type LeaveBalance = typeof leaveBalances.$inferSelect;
 export type LeaveRequest = typeof leaveRequests.$inferSelect;
 export type Holiday = typeof holidays.$inferSelect;
+export type SalaryStructure = typeof salaryStructures.$inferSelect;
+export type PayrollRun = typeof payrollRuns.$inferSelect;
+export type Payslip = typeof payslips.$inferSelect;
