@@ -29,7 +29,7 @@ async function createInviteForCompany({
   companyId: string
   invitedById: string
   email: string
-  role: 'employee' | 'department_head' | 'finance_manager' | 'admin'
+  role: 'employee' | 'department_head' | 'finance_manager' | 'admin' | 'hr_admin'
   departmentId: string | null
   companyName: string
   inviterName: string

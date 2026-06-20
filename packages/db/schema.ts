@@ -21,6 +21,7 @@ export const userRoleEnum = pgEnum("user_role", [
   "finance_manager",
   "department_head",
   "employee",
+  "hr_admin",
 ]);
 
 export const expenseStatusEnum = pgEnum("expense_status", [

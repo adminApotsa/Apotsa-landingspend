@@ -16,7 +16,7 @@ export type AdminActionState = {
   companyId?: string
 }
 
-const ROLES = ['admin', 'finance_manager', 'department_head', 'employee'] as const
+const ROLES = ['admin', 'finance_manager', 'department_head', 'hr_admin', 'employee'] as const
 type Role = (typeof ROLES)[number]
 
 // A staff-set temp password. The user is forced to rotate it on first login

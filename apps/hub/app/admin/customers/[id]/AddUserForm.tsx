@@ -30,6 +30,7 @@ export function AddUserForm({ companyId }: { companyId: string }) {
             <option value="admin">Admin</option>
             <option value="finance_manager">Finance manager</option>
             <option value="department_head">Department head</option>
+            <option value="hr_admin">HR admin</option>
             <option value="employee">Employee</option>
           </select>
           <input name="password" minLength={8} placeholder="Temp password (optional)" className={inputCls} />
