@@ -1,10 +1,14 @@
+import { redirect } from 'next/navigation'
 import { requireUser } from '@apotsa/auth'
 import { db, helpdeskTickets, helpdeskComments, users } from '@apotsa/db'
 import { eq, and, or, desc } from 'drizzle-orm'
+import { getModuleConfig } from '@/lib/module-config'
 import { HelpdeskClient } from './HelpdeskClient'
 
 export default async function HelpdeskPage() {
   const user = await requireUser()
+  const moduleConfig = await getModuleConfig(user.companyId)
+  if (!moduleConfig.helpdeskEnabled) redirect('/dashboard')
   const canManage = user.role === 'admin' || user.role === 'hr_admin'
 
   let tickets: Array<{

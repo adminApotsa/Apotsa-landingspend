@@ -752,6 +752,17 @@ export const candidates = pgTable(
   ]
 );
 
+// ─── Settings ──────────────────────────────────────────────────────────────────
+
+export const hrModuleConfig = pgTable("hr_module_config", {
+  companyId: text("company_id")
+    .primaryKey()
+    .references(() => companies.id),
+  helpdeskEnabled: boolean("helpdesk_enabled").notNull().default(true),
+  recruitmentEnabled: boolean("recruitment_enabled").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type LegalEntity = typeof legalEntities.$inferSelect;
@@ -780,3 +791,4 @@ export type Asset = typeof assets.$inferSelect;
 export type AssetAssignment = typeof assetAssignments.$inferSelect;
 export type JobPosting = typeof jobPostings.$inferSelect;
 export type Candidate = typeof candidates.$inferSelect;
+export type HrModuleConfig = typeof hrModuleConfig.$inferSelect;

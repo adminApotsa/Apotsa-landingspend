@@ -6,6 +6,7 @@ import { eq, and } from 'drizzle-orm'
 import { db, jobPostings, candidates } from '@apotsa/db'
 import { requireRole } from '@apotsa/auth'
 import { logAudit } from '@/lib/audit'
+import { getModuleConfig } from '@/lib/module-config'
 
 const HR_MANAGERS = ['admin', 'hr_admin']
 const STAGES = ['sourced', 'screening', 'interview', 'offer', 'hired', 'rejected'] as const
@@ -13,6 +14,7 @@ type Stage = typeof STAGES[number]
 
 export async function createJobPosting(title: string, departmentId: string | undefined, description: string | undefined) {
   const actor = await requireRole(HR_MANAGERS)
+  if (!(await getModuleConfig(actor.companyId)).recruitmentEnabled) throw new Error('Recruitment is disabled for your company')
   if (!title.trim()) throw new Error('Title is required')
 
   const id = createId()
@@ -55,6 +57,7 @@ export async function reopenJobPosting(id: string) {
 
 export async function addCandidate(input: { jobPostingId: string; name: string; email: string; phone?: string; notes?: string }) {
   const actor = await requireRole(HR_MANAGERS)
+  if (!(await getModuleConfig(actor.companyId)).recruitmentEnabled) throw new Error('Recruitment is disabled for your company')
   if (!input.name.trim() || !input.email.trim()) throw new Error('Name and email are required')
 
   const [posting] = await db.select().from(jobPostings).where(and(eq(jobPostings.id, input.jobPostingId), eq(jobPostings.companyId, actor.companyId))).limit(1)

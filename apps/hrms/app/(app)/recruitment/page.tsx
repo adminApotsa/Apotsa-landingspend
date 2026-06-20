@@ -1,10 +1,14 @@
+import { redirect } from 'next/navigation'
 import { requireRole } from '@apotsa/auth'
 import { db, jobPostings, candidates, departments } from '@apotsa/db'
 import { eq, desc } from 'drizzle-orm'
+import { getModuleConfig } from '@/lib/module-config'
 import { RecruitmentClient } from './RecruitmentClient'
 
 export default async function RecruitmentPage() {
   const user = await requireRole(['admin', 'hr_admin'])
+  const moduleConfig = await getModuleConfig(user.companyId)
+  if (!moduleConfig.recruitmentEnabled) redirect('/dashboard')
 
   let postings: Array<{ id: string; title: string; departmentName: string | null; status: string; createdAt: Date }> = []
   let candidateList: Array<{ id: string; jobPostingId: string; name: string; email: string; phone: string | null; stage: string; notes: string | null }> = []

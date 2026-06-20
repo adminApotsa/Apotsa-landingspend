@@ -7,11 +7,13 @@ import { db, helpdeskTickets, helpdeskComments, users } from '@apotsa/db'
 import { requireUser, requireRole } from '@apotsa/auth'
 import { logAudit } from '@/lib/audit'
 import { notify } from '@/lib/notifications'
+import { getModuleConfig } from '@/lib/module-config'
 
 const HR_MANAGERS = ['admin', 'hr_admin']
 
 export async function createTicket(input: { category: string; subject: string; description: string }) {
   const actor = await requireUser()
+  if (!(await getModuleConfig(actor.companyId)).helpdeskEnabled) throw new Error('Helpdesk is disabled for your company')
   if (!input.subject.trim() || !input.description.trim()) throw new Error('Subject and description are required')
 
   const id = createId()

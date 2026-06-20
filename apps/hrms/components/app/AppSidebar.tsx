@@ -72,9 +72,10 @@ const navGroups: NavGroup[] = [
 
 interface AppSidebarProps {
   userRole: string
+  disabledHrefs?: string[]
 }
 
-export function AppSidebar({ userRole }: AppSidebarProps) {
+export function AppSidebar({ userRole, disabledHrefs = [] }: AppSidebarProps) {
   const pathname = usePathname()
 
   return (
@@ -88,7 +89,7 @@ export function AppSidebar({ userRole }: AppSidebarProps) {
       <nav className="flex-1 py-4 px-3 space-y-6">
         {navGroups.map((group) => {
           const visibleItems = group.items.filter(
-            (item) => !item.roles || item.roles.includes(userRole)
+            (item) => (!item.roles || item.roles.includes(userRole)) && !disabledHrefs.includes(item.href)
           )
           if (visibleItems.length === 0) return null
 
