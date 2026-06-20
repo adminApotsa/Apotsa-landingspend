@@ -7,6 +7,7 @@ import {
   real,
   json,
   date,
+  boolean,
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -26,6 +27,18 @@ export const employmentStatusEnum = pgEnum("employment_status", [
   "on_leave",
   "resigned",
   "terminated",
+]);
+
+export const attendanceStatusEnum = pgEnum("attendance_status", [
+  "present",
+  "half_day",
+  "absent",
+]);
+
+export const regularizationStatusEnum = pgEnum("regularization_status", [
+  "pending",
+  "approved",
+  "rejected",
 ]);
 
 // ─── Org structure ───────────────────────────────────────────────────────────
@@ -200,6 +213,68 @@ export const employeeProfiles = pgTable(
   ]
 );
 
+// ─── Attendance ───────────────────────────────────────────────────────────────
+
+export const attendance = pgTable(
+  "attendance",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    date: date("date").notNull(),
+    checkInAt: timestamp("check_in_at", { withTimezone: true }),
+    checkInLatitude: real("check_in_latitude"),
+    checkInLongitude: real("check_in_longitude"),
+    checkInLocationId: text("check_in_location_id").references(() => locations.id),
+    checkOutAt: timestamp("check_out_at", { withTimezone: true }),
+    checkOutLatitude: real("check_out_latitude"),
+    checkOutLongitude: real("check_out_longitude"),
+    checkOutLocationId: text("check_out_location_id").references(() => locations.id),
+    status: attendanceStatusEnum("status").notNull().default("present"),
+    workedMinutes: integer("worked_minutes"),
+    isRegularized: boolean("is_regularized").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("attendance_user_id_date_idx").on(t.userId, t.date),
+    index("attendance_company_id_date_idx").on(t.companyId, t.date),
+  ]
+);
+
+export const attendanceRegularizations = pgTable(
+  "attendance_regularizations",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    attendanceId: text("attendance_id").references(() => attendance.id),
+    date: date("date").notNull(),
+    requestedCheckInAt: timestamp("requested_check_in_at", { withTimezone: true }),
+    requestedCheckOutAt: timestamp("requested_check_out_at", { withTimezone: true }),
+    reason: text("reason").notNull(),
+    status: regularizationStatusEnum("status").notNull().default("pending"),
+    reviewedById: text("reviewed_by_id").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewComment: text("review_comment"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("attendance_reg_company_id_idx").on(t.companyId),
+    index("attendance_reg_user_id_idx").on(t.userId),
+    index("attendance_reg_status_idx").on(t.companyId, t.status),
+  ]
+);
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type LegalEntity = typeof legalEntities.$inferSelect;
@@ -210,3 +285,5 @@ export type Shift = typeof shifts.$inferSelect;
 export type Grade = typeof grades.$inferSelect;
 export type Designation = typeof designations.$inferSelect;
 export type EmployeeProfile = typeof employeeProfiles.$inferSelect;
+export type Attendance = typeof attendance.$inferSelect;
+export type AttendanceRegularization = typeof attendanceRegularizations.$inferSelect;
