@@ -171,6 +171,9 @@ importers:
       '@apotsa/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@apotsa/entitlements':
+        specifier: workspace:*
+        version: link:../../packages/entitlements
       '@apotsa/lib':
         specifier: workspace:*
         version: link:../../packages/lib

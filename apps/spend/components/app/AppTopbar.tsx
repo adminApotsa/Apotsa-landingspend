@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Bell, Search } from 'lucide-react'
+import { Bell, LayoutGrid, Search } from 'lucide-react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
@@ -11,6 +11,8 @@ interface AppTopbarProps {
   userName: string
   userEmail: string
   unreadCount: number
+  otherApps?: { slug: string; name: string; href: string }[]
+  hubUrl?: string
 }
 
 interface Notification {
@@ -22,7 +24,7 @@ interface Notification {
   createdAt: string
 }
 
-export function AppTopbar({ userName, userEmail, unreadCount: initialUnread }: AppTopbarProps) {
+export function AppTopbar({ userName, userEmail, unreadCount: initialUnread, otherApps = [], hubUrl = '' }: AppTopbarProps) {
   const router = useRouter()
   const [notifOpen, setNotifOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -87,6 +89,46 @@ export function AppTopbar({ userName, userEmail, unreadCount: initialUnread }: A
       </div>
 
       <div className="flex items-center gap-3 ml-auto">
+        {/* App switcher */}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger className="h-9 w-9 flex items-center justify-center rounded-lg hover:bg-stone-50 text-stone-600 hover:text-stone-900 transition-colors outline-none">
+            <LayoutGrid className="h-4 w-4" />
+          </DropdownMenu.Trigger>
+
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              className="w-60 bg-white rounded-xl border border-stone-200 shadow-lg p-2 outline-none z-50"
+              align="start"
+              sideOffset={8}
+            >
+              <p className="px-2 py-1.5 text-xs font-semibold text-stone-400 uppercase tracking-wide">Your apps</p>
+              {otherApps.length === 0 ? (
+                <p className="px-2 py-2 text-sm text-stone-400">No other apps yet</p>
+              ) : (
+                otherApps.map((app) => (
+                  <a
+                    key={app.slug}
+                    href={app.href}
+                    className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-stone-50 transition-colors text-sm text-stone-700"
+                  >
+                    <span className="h-7 w-7 rounded-lg bg-stone-100 flex items-center justify-center text-xs font-semibold text-stone-600 shrink-0">
+                      {app.name[0]}
+                    </span>
+                    {app.name}
+                  </a>
+                ))
+              )}
+              <DropdownMenu.Separator className="my-1.5 h-px bg-stone-100" />
+              <a
+                href={`${hubUrl}/launcher`}
+                className="flex items-center px-2 py-2 rounded-lg hover:bg-stone-50 transition-colors text-sm text-blue-600 font-medium"
+              >
+                All apps →
+              </a>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+
         {/* Notifications */}
         <DropdownMenu.Root open={notifOpen} onOpenChange={open => { setNotifOpen(open); if (open) loadNotifications() }}>
           <DropdownMenu.Trigger className="relative h-9 w-9 flex items-center justify-center rounded-lg hover:bg-stone-50 text-stone-600 hover:text-stone-900 transition-colors outline-none">

@@ -13,6 +13,7 @@
     "@apotsa/auth": "workspace:*",
     "@apotsa/db": "workspace:*",
     "@apotsa/email": "workspace:*",
+    "@apotsa/entitlements": "workspace:*",
     "@apotsa/lib": "workspace:*",
     "@calcom/embed-react": "^1.5.3",
     "@paralleldrive/cuid2": "^3.3.0",

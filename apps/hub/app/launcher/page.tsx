@@ -2,12 +2,9 @@ import { redirect } from 'next/navigation'
 import { getAuthUser, isPlatformStaffEmail } from '@apotsa/auth'
 import { createClient } from '@apotsa/auth/server'
 import { db, products, subscriptions } from '@apotsa/db'
+import { resolveProductHref } from '@apotsa/entitlements'
 import { and, asc, eq } from 'drizzle-orm'
 import { SignOutButton } from './SignOutButton'
-
-// Spend product origin — used as the fallback deep link when a product row has
-// no explicit deep_link_base (only Spend is live today).
-const spendUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001'
 
 export default async function LauncherPage() {
   const supabase = await createClient()
@@ -64,7 +61,7 @@ export default async function LauncherPage() {
       description: p.description,
       comingSoon: p.status === 'coming_soon',
       launchable,
-      href: launchable ? p.deepLinkBase ?? `${spendUrl}/dashboard` : null,
+      href: launchable ? resolveProductHref(p.slug, p.deepLinkBase) : null,
     }
   })
 
