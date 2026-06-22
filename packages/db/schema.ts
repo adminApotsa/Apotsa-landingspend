@@ -83,6 +83,7 @@ export const companies = pgTable("companies", {
   gstin: text("gstin"),
   pan: text("pan"),
   logoUrl: text("logo_url"),
+  deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
@@ -403,6 +404,18 @@ export const subscriptions = pgTable(
   ]
 );
 
+// Durable, company-independent record of a permanent company deletion. Not
+// FK'd to companies — by the time this row is written, that company's row
+// (and its audit_logs) are already gone.
+export const platformDeletionLog = pgTable("platform_deletion_log", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  companyName: text("company_name").notNull(),
+  staffEmail: text("staff_email").notNull(),
+  rowCounts: json("row_counts").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type Company = typeof companies.$inferSelect;
@@ -420,3 +433,4 @@ export type GstReconciliation = typeof gstReconciliations.$inferSelect;
 export type CardWaitlist = typeof cardWaitlist.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
+export type PlatformDeletionLog = typeof platformDeletionLog.$inferSelect;
