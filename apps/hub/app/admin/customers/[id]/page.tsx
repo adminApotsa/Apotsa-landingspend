@@ -7,6 +7,7 @@ import { toggleProduct } from '../../actions'
 import { EditCompanyForm } from './EditCompanyForm'
 import { AddUserForm } from './AddUserForm'
 import { ResetPasswordButton } from './ResetPasswordButton'
+import { DangerZone } from './DangerZone'
 
 export const dynamic = 'force-dynamic'
 
@@ -111,6 +112,13 @@ export default async function CustomerDetailPage({
           <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">Add a user</h2>
           <div className="mt-3 rounded-2xl border border-stone-200 bg-white p-5">
             <AddUserForm companyId={company.id} />
+          </div>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">Danger zone</h2>
+          <div className="mt-3">
+            <DangerZone company={company} />
           </div>
         </section>
       </main>
