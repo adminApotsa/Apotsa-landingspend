@@ -2,9 +2,18 @@
 
 import { randomBytes } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
-import { db, companies, users, subscriptions, auditLogs } from '@apotsa/db'
+import {
+  db, companies, users, subscriptions, auditLogs, platformDeletionLog,
+  notifications, approvals, reimbursements, helpdeskComments, helpdeskTickets,
+  employeeProfiles, attendanceRegularizations, attendance, locations, branches,
+  designations, legalEntities, grades, businessUnits, shifts, leaveBalances,
+  leaveRequests, leaveTypes, candidates, jobPostings, assetAssignments, assets,
+  payslips, payrollRuns, performanceReviews, performanceReviewCycles,
+  salaryStructures, documents, gstReconciliations, gstr2bUploads, expenses,
+  invites, cardWaitlist, holidays, hrModuleConfig, policies, departments,
+} from '@apotsa/db'
 import { createAdminClient } from '@apotsa/auth/admin'
 import { requirePlatformStaff } from '@apotsa/auth'
 
@@ -440,5 +449,122 @@ export async function reactivateUser(
     return { ok: true }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Failed to reactivate user.' }
+  }
+}
+
+export async function permanentlyDeleteCompany(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const staff = await requirePlatformStaff()
+
+  const companyId = String(formData.get('companyId') ?? '')
+  const confirmName = String(formData.get('confirmName') ?? '').trim()
+  if (!companyId) return { ok: false, error: 'Missing company.' }
+
+  const companyRows = await db.select().from(companies).where(eq(companies.id, companyId)).limit(1)
+  const company = companyRows[0]
+  if (!company) return { ok: false, error: 'Company not found.' }
+  if (confirmName !== company.name) {
+    return { ok: false, error: 'Typed name does not match the company name exactly.' }
+  }
+
+  try {
+    const supabaseUserIds = await db.transaction(async (tx) => {
+      const userRows = await tx
+        .select({ id: users.id, supabaseUserId: users.supabaseUserId })
+        .from(users)
+        .where(eq(users.companyId, companyId))
+      const userIds = userRows.map((u) => u.id)
+
+      const expenseRows = await tx.select({ id: expenses.id }).from(expenses).where(eq(expenses.companyId, companyId))
+      const expenseIds = expenseRows.map((e) => e.id)
+
+      const ticketRows = await tx
+        .select({ id: helpdeskTickets.id })
+        .from(helpdeskTickets)
+        .where(eq(helpdeskTickets.companyId, companyId))
+      const ticketIds = ticketRows.map((t) => t.id)
+
+      // 1. Tables with no direct company_id column — scoped via their parent's ids.
+      if (userIds.length) {
+        await tx.delete(notifications).where(inArray(notifications.userId, userIds))
+      }
+      if (expenseIds.length) {
+        await tx.delete(approvals).where(inArray(approvals.expenseId, expenseIds))
+        await tx.delete(reimbursements).where(inArray(reimbursements.expenseId, expenseIds))
+      }
+      if (ticketIds.length) {
+        await tx.delete(helpdeskComments).where(inArray(helpdeskComments.ticketId, ticketIds))
+      }
+
+      // 2. Every remaining company-scoped table, children before the tables
+      //    they reference, so no FK constraint is ever violated.
+      await tx.delete(employeeProfiles).where(eq(employeeProfiles.companyId, companyId))
+      await tx.delete(attendanceRegularizations).where(eq(attendanceRegularizations.companyId, companyId))
+      await tx.delete(attendance).where(eq(attendance.companyId, companyId))
+      await tx.delete(locations).where(eq(locations.companyId, companyId))
+      await tx.delete(branches).where(eq(branches.companyId, companyId))
+      await tx.delete(designations).where(eq(designations.companyId, companyId))
+      await tx.delete(legalEntities).where(eq(legalEntities.companyId, companyId))
+      await tx.delete(grades).where(eq(grades.companyId, companyId))
+      await tx.delete(businessUnits).where(eq(businessUnits.companyId, companyId))
+      await tx.delete(shifts).where(eq(shifts.companyId, companyId))
+      await tx.delete(leaveBalances).where(eq(leaveBalances.companyId, companyId))
+      await tx.delete(leaveRequests).where(eq(leaveRequests.companyId, companyId))
+      await tx.delete(leaveTypes).where(eq(leaveTypes.companyId, companyId))
+      await tx.delete(helpdeskTickets).where(eq(helpdeskTickets.companyId, companyId))
+      await tx.delete(candidates).where(eq(candidates.companyId, companyId))
+      await tx.delete(jobPostings).where(eq(jobPostings.companyId, companyId))
+      await tx.delete(assetAssignments).where(eq(assetAssignments.companyId, companyId))
+      await tx.delete(assets).where(eq(assets.companyId, companyId))
+      await tx.delete(payslips).where(eq(payslips.companyId, companyId))
+      await tx.delete(payrollRuns).where(eq(payrollRuns.companyId, companyId))
+      await tx.delete(performanceReviews).where(eq(performanceReviews.companyId, companyId))
+      await tx.delete(performanceReviewCycles).where(eq(performanceReviewCycles.companyId, companyId))
+      await tx.delete(salaryStructures).where(eq(salaryStructures.companyId, companyId))
+      await tx.delete(documents).where(eq(documents.companyId, companyId))
+      await tx.delete(gstReconciliations).where(eq(gstReconciliations.companyId, companyId))
+      await tx.delete(gstr2bUploads).where(eq(gstr2bUploads.companyId, companyId))
+      await tx.delete(expenses).where(eq(expenses.companyId, companyId))
+      await tx.delete(invites).where(eq(invites.companyId, companyId))
+      await tx.delete(cardWaitlist).where(eq(cardWaitlist.companyId, companyId))
+      await tx.delete(holidays).where(eq(holidays.companyId, companyId))
+      await tx.delete(auditLogs).where(eq(auditLogs.companyId, companyId))
+      await tx.delete(subscriptions).where(eq(subscriptions.companyId, companyId))
+      await tx.delete(hrModuleConfig).where(eq(hrModuleConfig.companyId, companyId))
+      await tx.delete(policies).where(eq(policies.companyId, companyId))
+      await tx.delete(departments).where(eq(departments.companyId, companyId))
+
+      // 3. Users, then the company row itself.
+      await tx.delete(users).where(eq(users.companyId, companyId))
+      await tx.delete(companies).where(eq(companies.id, companyId))
+
+      return userRows.map((u) => u.supabaseUserId)
+    })
+
+    // Supabase Auth accounts live outside Postgres — clean them up after the
+    // DB transaction commits. A failure here is logged, not thrown: it leaves
+    // an orphaned auth user with no DB row, which getAuthUser() already
+    // treats as "not provisioned" (harmless, just not fully cleaned up).
+    const admin = createAdminClient()
+    for (const supabaseUserId of supabaseUserIds) {
+      const { error } = await admin.auth.admin.deleteUser(supabaseUserId)
+      if (error) console.error('[admin] failed to delete Supabase auth user', supabaseUserId, error)
+    }
+
+    await db.insert(platformDeletionLog).values({
+      id: createId(),
+      companyId,
+      companyName: company.name,
+      staffEmail: staff.email ?? 'unknown',
+      rowCounts: { deletedUsers: supabaseUserIds.length },
+      createdAt: new Date(),
+    })
+
+    revalidatePath('/admin')
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to delete company.' }
   }
 }

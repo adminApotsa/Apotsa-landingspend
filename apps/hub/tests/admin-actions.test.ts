@@ -4,6 +4,7 @@ const h = vi.hoisted(() => ({
   selectQueue: [] as unknown[][],
   updateCalls: [] as unknown[],
   insertCalls: [] as unknown[],
+  deleteCalls: [] as string[],
 }))
 
 vi.mock('@apotsa/auth', () => ({
@@ -15,40 +16,102 @@ vi.mock('@apotsa/auth/admin', () => ({
   })),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@apotsa/db', () => ({
-  db: {
-    select: () => ({
-      from: () => ({
-        where: () => ({
-          limit: () => Promise.resolve(h.selectQueue.shift() ?? []),
+vi.mock('@apotsa/db', () => {
+  const fakeTable = (name: string) => ({ __name: name, companyId: `${name}.company_id`, id: `${name}.id` })
+  return {
+    db: {
+      select: (cols?: unknown) => ({
+        from: (table: { __name?: string }) => ({
+          leftJoin: () => ({ where: () => ({ limit: () => Promise.resolve(h.selectQueue.shift() ?? []) }) }),
+          where: () => ({ limit: () => Promise.resolve(h.selectQueue.shift() ?? []) }),
         }),
       }),
-    }),
-    update: () => ({
-      set: (vals: unknown) => {
-        h.updateCalls.push(vals)
+      update: () => ({
+        set: (vals: unknown) => {
+          h.updateCalls.push(vals)
+          return { where: () => Promise.resolve() }
+        },
+      }),
+      insert: () => ({
+        values: (vals: unknown) => {
+          h.insertCalls.push(vals)
+          return Promise.resolve()
+        },
+      }),
+      delete: (table: { __name: string }) => {
+        h.deleteCalls.push(table.__name)
         return { where: () => Promise.resolve() }
       },
-    }),
-    insert: () => ({
-      values: (vals: unknown) => {
-        h.insertCalls.push(vals)
-        return Promise.resolve()
+      transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
+        const tx = {
+          select: () => ({ from: (table: { __name?: string }) => ({ where: () => Promise.resolve(h.selectQueue.shift() ?? []) }) }),
+          delete: (table: { __name: string }) => {
+            h.deleteCalls.push(table.__name)
+            return { where: () => Promise.resolve() }
+          },
+        }
+        return fn(tx)
       },
-    }),
-  },
-  companies: { id: 'companies.id' },
-  users: { id: 'users.id', companyId: 'users.company_id' },
-  subscriptions: {},
-  auditLogs: {},
-}))
+    },
+    companies: fakeTable('companies'),
+    users: fakeTable('users'),
+    subscriptions: fakeTable('subscriptions'),
+    auditLogs: fakeTable('auditLogs'),
+    notifications: { ...fakeTable('notifications'), userId: 'notifications.user_id' },
+    approvals: { ...fakeTable('approvals'), expenseId: 'approvals.expense_id' },
+    reimbursements: { ...fakeTable('reimbursements'), expenseId: 'reimbursements.expense_id' },
+    helpdeskComments: { ...fakeTable('helpdeskComments'), ticketId: 'helpdeskComments.ticket_id' },
+    helpdeskTickets: fakeTable('helpdeskTickets'),
+    employeeProfiles: fakeTable('employeeProfiles'),
+    attendanceRegularizations: fakeTable('attendanceRegularizations'),
+    attendance: fakeTable('attendance'),
+    locations: fakeTable('locations'),
+    branches: fakeTable('branches'),
+    designations: fakeTable('designations'),
+    legalEntities: fakeTable('legalEntities'),
+    grades: fakeTable('grades'),
+    businessUnits: fakeTable('businessUnits'),
+    shifts: fakeTable('shifts'),
+    leaveBalances: fakeTable('leaveBalances'),
+    leaveRequests: fakeTable('leaveRequests'),
+    leaveTypes: fakeTable('leaveTypes'),
+    candidates: fakeTable('candidates'),
+    jobPostings: fakeTable('jobPostings'),
+    assetAssignments: fakeTable('assetAssignments'),
+    assets: fakeTable('assets'),
+    payslips: fakeTable('payslips'),
+    payrollRuns: fakeTable('payrollRuns'),
+    performanceReviews: fakeTable('performanceReviews'),
+    performanceReviewCycles: fakeTable('performanceReviewCycles'),
+    salaryStructures: fakeTable('salaryStructures'),
+    documents: fakeTable('documents'),
+    gstReconciliations: fakeTable('gstReconciliations'),
+    gstr2bUploads: fakeTable('gstr2bUploads'),
+    expenses: fakeTable('expenses'),
+    invites: fakeTable('invites'),
+    cardWaitlist: fakeTable('cardWaitlist'),
+    holidays: fakeTable('holidays'),
+    hrModuleConfig: fakeTable('hrModuleConfig'),
+    policies: fakeTable('policies'),
+    departments: fakeTable('departments'),
+    platformDeletionLog: fakeTable('platformDeletionLog'),
+  }
+})
 
-import { updateCompany, deactivateCompany, reactivateCompany, deactivateUser, reactivateUser } from '../app/admin/actions'
+import {
+  updateCompany,
+  deactivateCompany,
+  reactivateCompany,
+  deactivateUser,
+  reactivateUser,
+  permanentlyDeleteCompany,
+} from '../app/admin/actions'
 
 beforeEach(() => {
   h.selectQueue = []
   h.updateCalls = []
   h.insertCalls = []
+  h.deleteCalls = []
 })
 
 describe('updateCompany', () => {
@@ -117,5 +180,48 @@ describe('deactivateUser / reactivateUser', () => {
     const result = await reactivateUser({ ok: false }, fd)
     expect(result.ok).toBe(true)
     expect(h.updateCalls[0]).toHaveProperty('deletedAt', null)
+  })
+})
+
+describe('permanentlyDeleteCompany', () => {
+  it('rejects when the company is not found', async () => {
+    h.selectQueue = [[]]
+    const fd = new FormData()
+    fd.set('companyId', 'c404')
+    fd.set('confirmName', 'Anything')
+    const result = await permanentlyDeleteCompany({ ok: false }, fd)
+    expect(result.ok).toBe(false)
+  })
+
+  it('rejects when the typed name does not match exactly', async () => {
+    h.selectQueue = [[{ id: 'c1', name: 'Acme Pvt Ltd' }]]
+    const fd = new FormData()
+    fd.set('companyId', 'c1')
+    fd.set('confirmName', 'acme pvt ltd')
+    const result = await permanentlyDeleteCompany({ ok: false }, fd)
+    expect(result.ok).toBe(false)
+    expect(h.deleteCalls.length).toBe(0)
+  })
+
+  it('deletes every company-scoped table in dependency order when the name matches', async () => {
+    h.selectQueue = [
+      [{ id: 'c1', name: 'Acme Pvt Ltd' }], // company lookup
+      [{ id: 'u1', supabaseUserId: 'sb-u1' }], // users for this company
+      [{ id: 'e1' }], // expenses for this company
+      [{ id: 't1' }], // helpdesk tickets for this company
+    ]
+    const fd = new FormData()
+    fd.set('companyId', 'c1')
+    fd.set('confirmName', 'Acme Pvt Ltd')
+    const result = await permanentlyDeleteCompany({ ok: false }, fd)
+    expect(result.ok).toBe(true)
+
+    const order = h.deleteCalls
+    expect(order).toContain('companies')
+    expect(order.indexOf('approvals')).toBeLessThan(order.indexOf('expenses'))
+    expect(order.indexOf('expenses')).toBeLessThan(order.indexOf('users'))
+    expect(order.indexOf('users')).toBeLessThan(order.indexOf('companies'))
+    expect(order.indexOf('employeeProfiles')).toBeLessThan(order.indexOf('users'))
+    expect(order[order.length - 1]).toBe('companies')
   })
 })
