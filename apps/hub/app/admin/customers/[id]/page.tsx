@@ -4,6 +4,7 @@ import { asc, eq } from 'drizzle-orm'
 import { requirePlatformStaff } from '@apotsa/auth'
 import { db, companies, users, subscriptions, products } from '@apotsa/db'
 import { toggleProduct } from '../../actions'
+import { EditCompanyForm } from './EditCompanyForm'
 import { AddUserForm } from './AddUserForm'
 import { ResetPasswordButton } from './ResetPasswordButton'
 
@@ -38,6 +39,13 @@ export default async function CustomerDetailPage({
             .filter(Boolean)
             .join(' · ') || 'No GSTIN/PAN on file'}
         </p>
+
+        <section className="mt-10">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">Company details</h2>
+          <div className="mt-3 rounded-2xl border border-stone-200 bg-white p-5">
+            <EditCompanyForm company={company} />
+          </div>
+        </section>
 
         {/* Products */}
         <section className="mt-10">
