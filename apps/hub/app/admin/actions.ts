@@ -279,3 +279,100 @@ export async function toggleProduct(formData: FormData): Promise<void> {
   })
   revalidatePath(`/admin/customers/${companyId}`)
 }
+
+export async function updateCompany(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const staff = await requirePlatformStaff()
+
+  const companyId = String(formData.get('companyId') ?? '')
+  const companyName = String(formData.get('companyName') ?? '').trim()
+  const gstin = String(formData.get('gstin') ?? '').trim() || null
+  const pan = String(formData.get('pan') ?? '').trim() || null
+
+  if (!companyId || !companyName) {
+    return { ok: false, error: 'Company name is required.' }
+  }
+
+  try {
+    await db
+      .update(companies)
+      .set({ name: companyName, gstin, pan, updatedAt: new Date() })
+      .where(eq(companies.id, companyId))
+
+    await audit({
+      companyId,
+      staffEmail: staff.email ?? 'unknown',
+      action: 'company.update',
+      entityType: 'company',
+      entityId: companyId,
+      metadata: { companyName, gstin, pan },
+    })
+
+    revalidatePath(`/admin/customers/${companyId}`)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to update company.' }
+  }
+}
+
+export async function deactivateCompany(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const staff = await requirePlatformStaff()
+  const companyId = String(formData.get('companyId') ?? '')
+  if (!companyId) return { ok: false, error: 'Missing company.' }
+
+  try {
+    await db
+      .update(companies)
+      .set({ deactivatedAt: new Date(), updatedAt: new Date() })
+      .where(eq(companies.id, companyId))
+
+    await audit({
+      companyId,
+      staffEmail: staff.email ?? 'unknown',
+      action: 'company.deactivate',
+      entityType: 'company',
+      entityId: companyId,
+    })
+
+    revalidatePath(`/admin/customers/${companyId}`)
+    revalidatePath('/admin')
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to deactivate company.' }
+  }
+}
+
+export async function reactivateCompany(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const staff = await requirePlatformStaff()
+  const companyId = String(formData.get('companyId') ?? '')
+  if (!companyId) return { ok: false, error: 'Missing company.' }
+
+  try {
+    await db
+      .update(companies)
+      .set({ deactivatedAt: null, updatedAt: new Date() })
+      .where(eq(companies.id, companyId))
+
+    await audit({
+      companyId,
+      staffEmail: staff.email ?? 'unknown',
+      action: 'company.reactivate',
+      entityType: 'company',
+      entityId: companyId,
+    })
+
+    revalidatePath(`/admin/customers/${companyId}`)
+    revalidatePath('/admin')
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to reactivate company.' }
+  }
+}
