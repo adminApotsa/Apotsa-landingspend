@@ -16,6 +16,11 @@ vi.mock('@apotsa/auth/admin', () => ({
   })),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`)
+  }),
+}))
 vi.mock('@apotsa/db', () => {
   const fakeTable = (name: string) => ({ __name: name, companyId: `${name}.company_id`, id: `${name}.id` })
   return {
@@ -213,8 +218,8 @@ describe('permanentlyDeleteCompany', () => {
     const fd = new FormData()
     fd.set('companyId', 'c1')
     fd.set('confirmName', 'Acme Pvt Ltd')
-    const result = await permanentlyDeleteCompany({ ok: false }, fd)
-    expect(result.ok).toBe(true)
+    // On success the action redirects (throws) rather than returning normally.
+    await expect(permanentlyDeleteCompany({ ok: false }, fd)).rejects.toThrow('NEXT_REDIRECT:/admin')
 
     const order = h.deleteCalls
     expect(order).toContain('companies')
