@@ -34,6 +34,9 @@ export default async function AdminPage() {
             APOTSA <span className="text-stone-400">· Admin</span>
           </span>
           <div className="flex items-center gap-4">
+            <Link href="/admin/audit" className="text-sm text-stone-500 hover:text-stone-700">
+              Audit log
+            </Link>
             <span className="text-sm text-stone-500">{staff.email}</span>
             <SignOutButton />
           </div>
