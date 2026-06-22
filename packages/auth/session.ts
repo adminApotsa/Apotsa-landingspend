@@ -15,11 +15,14 @@ export async function getAuthUser() {
     .where(eq(users.supabaseUserId, user.id))
     .limit(1)
 
-  if (!result[0]) return null
+  const row = result[0]
+  if (!row) return null
+  if (row.users.deletedAt) return null
+  if (row.companies?.deactivatedAt) return null
 
   return {
-    ...result[0].users,
-    company: result[0].companies,
+    ...row.users,
+    company: row.companies,
   }
 }
 
