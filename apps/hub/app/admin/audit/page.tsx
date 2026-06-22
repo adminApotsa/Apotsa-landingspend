@@ -63,6 +63,7 @@ export default async function AuditLogPage({
                 <tr className="border-b border-stone-200 text-left text-stone-500">
                   <th className="px-5 py-3 font-medium">When</th>
                   <th className="px-5 py-3 font-medium">Company</th>
+                  <th className="px-5 py-3 font-medium">By</th>
                   <th className="px-5 py-3 font-medium">Action</th>
                   <th className="px-5 py-3 font-medium">Entity</th>
                 </tr>
@@ -81,6 +82,9 @@ export default async function AuditLogPage({
                       ) : (
                         '—'
                       )}
+                    </td>
+                    <td className="px-5 py-3 text-stone-600">
+                      {(r.metadata as { staffEmail?: string } | null)?.staffEmail ?? '—'}
                     </td>
                     <td className="px-5 py-3 font-medium text-stone-900">{r.action}</td>
                     <td className="px-5 py-3 text-stone-600">
