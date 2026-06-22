@@ -1,14 +1,12 @@
 'use client'
 
-import { useActionState, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useActionState, useState } from 'react'
 import { deactivateCompany, reactivateCompany, permanentlyDeleteCompany, type AdminActionState } from '../../actions'
 import type { Company } from '@apotsa/db'
 
 const initial: AdminActionState = { ok: false }
 
 export function DangerZone({ company }: { company: Company }) {
-  const router = useRouter()
   const isDeactivated = !!company.deactivatedAt
 
   const [toggleState, toggleAction, togglePending] = useActionState(
@@ -16,13 +14,12 @@ export function DangerZone({ company }: { company: Company }) {
     initial,
   )
 
+  // On success permanentlyDeleteCompany redirects server-side to /admin (it
+  // never returns { ok: true }) — so deleteState here only ever surfaces an
+  // error to display; there's no success case to branch on client-side.
   const [deleteState, deleteAction, deletePending] = useActionState(permanentlyDeleteCompany, initial)
   const [confirmText, setConfirmText] = useState('')
   const confirmed = confirmText === company.name
-
-  useEffect(() => {
-    if (deleteState.ok) router.push('/admin')
-  }, [deleteState.ok, router])
 
   return (
     <div className="rounded-2xl border border-red-200 bg-red-50/40 p-5 space-y-6">

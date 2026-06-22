@@ -2,6 +2,7 @@
 
 import { randomBytes } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { and, eq, inArray } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
 import {
@@ -561,10 +562,17 @@ export async function permanentlyDeleteCompany(
       rowCounts: { deletedUsers: supabaseUserIds.length },
       createdAt: new Date(),
     })
-
-    revalidatePath('/admin')
-    return { ok: true }
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Failed to delete company.' }
   }
+
+  // redirect() works by throwing internally — it must run outside the
+  // try/catch above, or its control-flow exception gets swallowed and
+  // reported back as a generic error. Server-driven navigation here (rather
+  // than a client useEffect + router.push after reading { ok: true }) avoids
+  // a race against Next's automatic post-action refresh of the current
+  // route, which would otherwise re-render this now-deleted company's page
+  // and hit notFound() before the client redirect could take effect.
+  revalidatePath('/admin')
+  redirect('/admin')
 }
