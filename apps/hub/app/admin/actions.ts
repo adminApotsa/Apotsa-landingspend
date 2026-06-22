@@ -376,3 +376,69 @@ export async function reactivateCompany(
     return { ok: false, error: err instanceof Error ? err.message : 'Failed to reactivate company.' }
   }
 }
+
+export async function deactivateUser(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const staff = await requirePlatformStaff()
+  const userId = String(formData.get('userId') ?? '')
+  if (!userId) return { ok: false, error: 'Missing user.' }
+
+  try {
+    const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1)
+    const u = rows[0]
+    if (!u) return { ok: false, error: 'User not found.' }
+
+    await db
+      .update(users)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(users.id, userId))
+
+    await audit({
+      companyId: u.companyId,
+      staffEmail: staff.email ?? 'unknown',
+      action: 'user.deactivate',
+      entityType: 'user',
+      entityId: userId,
+    })
+
+    revalidatePath(`/admin/customers/${u.companyId}`)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to deactivate user.' }
+  }
+}
+
+export async function reactivateUser(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const staff = await requirePlatformStaff()
+  const userId = String(formData.get('userId') ?? '')
+  if (!userId) return { ok: false, error: 'Missing user.' }
+
+  try {
+    const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1)
+    const u = rows[0]
+    if (!u) return { ok: false, error: 'User not found.' }
+
+    await db
+      .update(users)
+      .set({ deletedAt: null, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+
+    await audit({
+      companyId: u.companyId,
+      staffEmail: staff.email ?? 'unknown',
+      action: 'user.reactivate',
+      entityType: 'user',
+      entityId: userId,
+    })
+
+    revalidatePath(`/admin/customers/${u.companyId}`)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to reactivate user.' }
+  }
+}
