@@ -43,7 +43,7 @@ vi.mock('@apotsa/db', () => ({
   auditLogs: {},
 }))
 
-import { updateCompany, deactivateCompany, reactivateCompany } from '../app/admin/actions'
+import { updateCompany, deactivateCompany, reactivateCompany, deactivateUser, reactivateUser } from '../app/admin/actions'
 
 beforeEach(() => {
   h.selectQueue = []
@@ -88,5 +88,34 @@ describe('deactivateCompany / reactivateCompany', () => {
     const result = await reactivateCompany({ ok: false }, fd)
     expect(result.ok).toBe(true)
     expect(h.updateCalls[0]).toHaveProperty('deactivatedAt', null)
+  })
+})
+
+describe('deactivateUser / reactivateUser', () => {
+  it('deactivateUser returns an error when the user is not found', async () => {
+    h.selectQueue = [[]]
+    const fd = new FormData()
+    fd.set('userId', 'u404')
+    const result = await deactivateUser({ ok: false }, fd)
+    expect(result.ok).toBe(false)
+  })
+
+  it('deactivateUser sets deletedAt', async () => {
+    h.selectQueue = [[{ id: 'u1', companyId: 'c1', email: 'a@b.com' }]]
+    const fd = new FormData()
+    fd.set('userId', 'u1')
+    const result = await deactivateUser({ ok: false }, fd)
+    expect(result.ok).toBe(true)
+    expect(h.updateCalls[0]).toHaveProperty('deletedAt')
+    expect(h.updateCalls[0].deletedAt).toBeInstanceOf(Date)
+  })
+
+  it('reactivateUser clears deletedAt', async () => {
+    h.selectQueue = [[{ id: 'u1', companyId: 'c1', email: 'a@b.com' }]]
+    const fd = new FormData()
+    fd.set('userId', 'u1')
+    const result = await reactivateUser({ ok: false }, fd)
+    expect(result.ok).toBe(true)
+    expect(h.updateCalls[0]).toHaveProperty('deletedAt', null)
   })
 })
