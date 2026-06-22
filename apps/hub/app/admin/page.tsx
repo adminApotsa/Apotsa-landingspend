@@ -66,6 +66,7 @@ export default async function AdminPage() {
                   <th className="px-5 py-3 font-medium">Company</th>
                   <th className="px-5 py-3 font-medium">Admin</th>
                   <th className="px-5 py-3 font-medium">Products</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
                   <th className="px-5 py-3" />
                 </tr>
               </thead>
@@ -76,6 +77,17 @@ export default async function AdminPage() {
                     <td className="px-5 py-3 text-stone-600">{admin?.email ?? '—'}</td>
                     <td className="px-5 py-3 text-stone-600">
                       {products.length ? products.join(', ') : '—'}
+                    </td>
+                    <td className="px-5 py-3">
+                      {company.deactivatedAt ? (
+                        <span className="text-xs font-medium text-red-600 bg-red-50 border border-red-100 rounded-full px-2.5 py-1">
+                          Deactivated
+                        </span>
+                      ) : (
+                        <span className="text-xs font-medium text-green-700 bg-green-50 border border-green-100 rounded-full px-2.5 py-1">
+                          Active
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-3 text-right">
                       <Link
