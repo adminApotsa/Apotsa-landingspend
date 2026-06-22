@@ -7,6 +7,7 @@ import { toggleProduct } from '../../actions'
 import { EditCompanyForm } from './EditCompanyForm'
 import { AddUserForm } from './AddUserForm'
 import { ResetPasswordButton } from './ResetPasswordButton'
+import { UserStatusButton } from './UserStatusButton'
 import { DangerZone } from './DangerZone'
 
 export const dynamic = 'force-dynamic'
@@ -95,13 +96,21 @@ export default async function CustomerDetailPage({
                   <div className="text-sm font-medium text-stone-900">
                     {u.name}{' '}
                     <span className="text-stone-400 font-normal">· {u.role}</span>
+                    {u.deletedAt && (
+                      <span className="ml-2 text-xs font-medium text-red-600 bg-red-50 border border-red-100 rounded-full px-2 py-0.5">
+                        Deactivated
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-stone-500">
                     {u.email}
                     {u.mustChangePassword && ' · must change password'}
                   </div>
                 </div>
-                <ResetPasswordButton userId={u.id} />
+                <div className="flex items-center gap-2">
+                  <UserStatusButton user={u} />
+                  <ResetPasswordButton userId={u.id} />
+                </div>
               </div>
             ))}
           </div>
