@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({
   selectQueue: [] as unknown[][],
-  updateCalls: [] as unknown[],
+  updateCalls: [] as Record<string, unknown>[],
   insertCalls: [] as unknown[],
   deleteCalls: [] as string[],
 }))
@@ -27,7 +27,7 @@ vi.mock('@apotsa/db', () => {
         }),
       }),
       update: () => ({
-        set: (vals: unknown) => {
+        set: (vals: Record<string, unknown>) => {
           h.updateCalls.push(vals)
           return { where: () => Promise.resolve() }
         },
