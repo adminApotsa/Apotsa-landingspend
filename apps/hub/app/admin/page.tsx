@@ -24,11 +24,11 @@ export default async function AdminDashboardPage() {
   const [totalUsers] = await db.select({ count: sql<number>`count(*)` }).from(users)
 
   const cards = [
-    { label: 'Total clients', value: total.count },
-    { label: 'Trial clients', value: trial.count },
-    { label: 'Active clients', value: active.count },
-    { label: 'Suspended clients', value: suspended.count },
-    { label: 'Total users', value: totalUsers.count },
+    { label: 'Total clients', value: Number(total.count) },
+    { label: 'Trial clients', value: Number(trial.count) },
+    { label: 'Active clients', value: Number(active.count) },
+    { label: 'Suspended clients', value: Number(suspended.count) },
+    { label: 'Total users', value: Number(totalUsers.count) },
   ]
 
   return (
