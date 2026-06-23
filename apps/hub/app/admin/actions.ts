@@ -29,6 +29,74 @@ export type AdminActionState = {
 const ROLES = ['admin', 'finance_manager', 'department_head', 'hr_admin', 'employee'] as const
 type Role = (typeof ROLES)[number]
 
+export const INDUSTRIES = [
+  'technology', 'finance', 'manufacturing', 'retail', 'healthcare', 'education', 'other',
+] as const
+export const COUNTRIES = ['India', 'United States', 'United Kingdom', 'Singapore', 'UAE'] as const
+export const TIMEZONES = [
+  'Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'America/New_York',
+] as const
+export const CURRENCIES = ['INR', 'USD', 'GBP', 'AED', 'SGD'] as const
+const SLUG_RE = /^[a-z0-9-]+$/
+
+function readPlanEmployeeLimit(formData: FormData): number | null {
+  const tier = String(formData.get('planTier') ?? '50')
+  if (tier === '50') return 50
+  if (tier === '100') return 100
+  const custom = String(formData.get('customEmployeeLimit') ?? '').trim()
+  return custom ? Number.parseInt(custom, 10) : null
+}
+
+async function readCompanyExtras(formData: FormData): Promise<
+  | { ok: true; values: {
+      industry: string | null; companySize: number | null; country: string | null
+      timezone: string | null; currency: string | null; slug: string | null
+      status: string; planEmployeeLimit: number | null; mrr: number | null
+      renewalDate: string | null
+    } }
+  | { ok: false; error: string }
+> {
+  const industry = String(formData.get('industry') ?? '').trim() || null
+  if (industry && !(INDUSTRIES as readonly string[]).includes(industry)) {
+    return { ok: false, error: 'Unrecognized industry.' }
+  }
+  const country = String(formData.get('country') ?? '').trim() || null
+  if (country && !(COUNTRIES as readonly string[]).includes(country)) {
+    return { ok: false, error: 'Unrecognized country.' }
+  }
+  const timezone = String(formData.get('timezone') ?? '').trim() || null
+  if (timezone && !(TIMEZONES as readonly string[]).includes(timezone)) {
+    return { ok: false, error: 'Unrecognized timezone.' }
+  }
+  const currency = String(formData.get('currency') ?? '').trim() || null
+  if (currency && !(CURRENCIES as readonly string[]).includes(currency)) {
+    return { ok: false, error: 'Unrecognized currency.' }
+  }
+  const slugRaw = String(formData.get('slug') ?? '').trim().toLowerCase()
+  const slug = slugRaw || null
+  if (slug && !SLUG_RE.test(slug)) {
+    return { ok: false, error: 'Slug may only contain lowercase letters, numbers, and hyphens.' }
+  }
+  const status = String(formData.get('status') ?? 'active')
+  if (status !== 'trial' && status !== 'active') {
+    return { ok: false, error: 'Status must be trial or active.' }
+  }
+  const companySizeRaw = String(formData.get('companySize') ?? '').trim()
+  const companySize = companySizeRaw ? Number.parseInt(companySizeRaw, 10) : null
+  const mrrRaw = String(formData.get('mrr') ?? '').trim()
+  const mrr = mrrRaw ? Number.parseInt(mrrRaw, 10) : null
+  // companies.renewalDate is a Drizzle `date` column in (default) string mode,
+  // so it must be persisted as a YYYY-MM-DD string, not a Date instance.
+  const renewalDateRaw = String(formData.get('renewalDate') ?? '').trim()
+  const renewalDate = renewalDateRaw || null
+  const planEmployeeLimit = readPlanEmployeeLimit(formData)
+
+  return {
+    ok: true,
+    values: { industry, companySize, country, timezone, currency, slug, status, planEmployeeLimit, mrr, renewalDate },
+  }
+}
+
 // A staff-set temp password. The user is forced to rotate it on first login
 // (users.must_change_password), so this only needs to be unguessable, not memorable.
 function genPassword(): string {
@@ -116,12 +184,16 @@ export async function createCustomer(
   }
 
   try {
+    const extras = await readCompanyExtras(formData)
+    if (!extras.ok) return extras
+
     const companyId = createId()
     await db.insert(companies).values({
       id: companyId,
       name: companyName,
       gstin,
       pan,
+      ...extras.values,
       createdAt: new Date(),
       updatedAt: new Date(),
     })
@@ -306,9 +378,12 @@ export async function updateCompany(
   }
 
   try {
+    const extras = await readCompanyExtras(formData)
+    if (!extras.ok) return extras
+
     await db
       .update(companies)
-      .set({ name: companyName, gstin, pan, updatedAt: new Date() })
+      .set({ name: companyName, gstin, pan, ...extras.values, updatedAt: new Date() })
       .where(eq(companies.id, companyId))
 
     await audit({

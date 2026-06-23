@@ -12,7 +12,13 @@ vi.mock('@apotsa/auth', () => ({
 }))
 vi.mock('@apotsa/auth/admin', () => ({
   createAdminClient: vi.fn(() => ({
-    auth: { admin: { createUser: vi.fn(), updateUserById: vi.fn(), deleteUser: vi.fn(async () => ({ error: null })) } },
+    auth: {
+      admin: {
+        createUser: vi.fn(async () => ({ data: { user: { id: 'sb-new-user' } }, error: null })),
+        updateUserById: vi.fn(),
+        deleteUser: vi.fn(async () => ({ error: null })),
+      },
+    },
   })),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -104,6 +110,7 @@ vi.mock('@apotsa/db', () => {
 })
 
 import {
+  createCustomer,
   updateCompany,
   deactivateCompany,
   reactivateCompany,
@@ -137,6 +144,46 @@ describe('updateCompany', () => {
     const result = await updateCompany({ ok: false }, fd)
     expect(result.ok).toBe(true)
     expect(h.updateCalls[0]).toMatchObject({ name: 'Acme Pvt Ltd', gstin: '29ABCDE1234F1Z5', pan: 'ABCDE1234F' })
+  })
+})
+
+describe('createCustomer extra fields', () => {
+  it('rejects an industry not on the allow-list', async () => {
+    const fd = new FormData()
+    fd.set('companyName', 'Acme Pvt Ltd')
+    fd.set('adminName', 'Rahul Sharma')
+    fd.set('adminEmail', 'rahul@acme.com')
+    fd.set('industry', 'not-a-real-industry')
+    fd.set('planTier', '50')
+    const result = await createCustomer({ ok: false }, fd)
+    expect(result.ok).toBe(false)
+  })
+
+  it('persists industry, plan tier, and status on success', async () => {
+    h.selectQueue = []
+    const fd = new FormData()
+    fd.set('companyName', 'Acme Pvt Ltd')
+    fd.set('adminName', 'Rahul Sharma')
+    fd.set('adminEmail', 'rahul@acme.com')
+    fd.set('industry', 'technology')
+    fd.set('planTier', '100')
+    fd.set('status', 'trial')
+    const result = await createCustomer({ ok: false }, fd)
+    expect(result.ok).toBe(true)
+    expect(h.insertCalls.some((v) => (v as Record<string, unknown>).industry === 'technology')).toBe(true)
+    expect(h.insertCalls.some((v) => (v as Record<string, unknown>).planEmployeeLimit === 100)).toBe(true)
+    expect(h.insertCalls.some((v) => (v as Record<string, unknown>).status === 'trial')).toBe(true)
+  })
+})
+
+describe('updateCompany extra fields', () => {
+  it('rejects an invalid slug format', async () => {
+    const fd = new FormData()
+    fd.set('companyId', 'c1')
+    fd.set('companyName', 'Acme Pvt Ltd')
+    fd.set('slug', 'Not A Valid Slug!')
+    const result = await updateCompany({ ok: false }, fd)
+    expect(result.ok).toBe(false)
   })
 })
 
