@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { isNull, sql } from 'drizzle-orm'
+import { isNull } from 'drizzle-orm'
 import { requirePlatformStaff } from '@apotsa/auth'
 import { db, companies } from '@apotsa/db'
 
