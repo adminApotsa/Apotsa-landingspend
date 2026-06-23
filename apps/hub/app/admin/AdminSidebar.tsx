@@ -10,7 +10,7 @@ const NAV = [
   { label: 'Plans & Billing', href: '/admin/billing' },
   { label: 'Usage Analytics', href: '/admin/analytics' },
   { label: 'System Logs', href: '/admin/audit' },
-  { label: 'Support / Tickets', href: null },
+  { label: 'Support / Tickets', href: '/admin/tickets' },
   { label: 'Products', href: null },
   { label: 'Settings', href: null },
 ] as const
