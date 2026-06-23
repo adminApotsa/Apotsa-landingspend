@@ -13,8 +13,14 @@ const inputCls =
 
 export function NewCustomerForm({
   products,
+  defaultCountry,
+  defaultTimezone,
+  defaultCurrency,
 }: {
   products: { slug: string; name: string; status: string }[]
+  defaultCountry: string
+  defaultTimezone: string
+  defaultCurrency: string
 }) {
   const [state, formAction, pending] = useActionState(createCustomer, initial)
 
@@ -90,7 +96,7 @@ export function NewCustomerForm({
         <div className="grid grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-stone-700 mb-1.5">Country</label>
-            <select name="country" defaultValue="India" className={inputCls}>
+            <select name="country" defaultValue={defaultCountry} className={inputCls}>
               {COUNTRIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
@@ -98,7 +104,7 @@ export function NewCustomerForm({
           </div>
           <div>
             <label className="block text-sm font-medium text-stone-700 mb-1.5">Timezone</label>
-            <select name="timezone" defaultValue="Asia/Kolkata" className={inputCls}>
+            <select name="timezone" defaultValue={defaultTimezone} className={inputCls}>
               {TIMEZONES.map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}
@@ -106,7 +112,7 @@ export function NewCustomerForm({
           </div>
           <div>
             <label className="block text-sm font-medium text-stone-700 mb-1.5">Currency</label>
-            <select name="currency" defaultValue="INR" className={inputCls}>
+            <select name="currency" defaultValue={defaultCurrency} className={inputCls}>
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}

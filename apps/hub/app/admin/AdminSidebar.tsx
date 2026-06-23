@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-const NAV = [
+const NAV: { label: string; href: string | null }[] = [
   { label: 'Dashboard', href: '/admin' },
   { label: 'Clients', href: '/admin/customers' },
   { label: 'Super Admins', href: '/admin/staff' },
@@ -12,8 +12,8 @@ const NAV = [
   { label: 'System Logs', href: '/admin/audit' },
   { label: 'Support / Tickets', href: '/admin/tickets' },
   { label: 'Products', href: '/admin/products' },
-  { label: 'Settings', href: null },
-] as const
+  { label: 'Settings', href: '/admin/settings' },
+]
 
 export function AdminSidebar() {
   const pathname = usePathname()
