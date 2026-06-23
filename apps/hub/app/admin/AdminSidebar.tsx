@@ -11,7 +11,7 @@ const NAV = [
   { label: 'Usage Analytics', href: '/admin/analytics' },
   { label: 'System Logs', href: '/admin/audit' },
   { label: 'Support / Tickets', href: '/admin/tickets' },
-  { label: 'Products', href: null },
+  { label: 'Products', href: '/admin/products' },
   { label: 'Settings', href: null },
 ] as const
 
