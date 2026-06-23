@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useActionState } from 'react'
-import { createCustomer, type AdminActionState } from '../../actions'
+import { createCustomer, INDUSTRIES, COUNTRIES, TIMEZONES, CURRENCIES, type AdminActionState } from '../../actions'
 import { CredentialReveal } from '../../CredentialReveal'
 
 const initial: AdminActionState = { ok: false }
@@ -75,6 +75,50 @@ export function NewCustomerForm({
               <input name="pan" placeholder="ABCDE1234F" className={inputCls} />
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">Industry</label>
+              <select name="industry" required defaultValue="technology" className={inputCls}>
+                {INDUSTRIES.map((i) => (
+                  <option key={i} value={i}>{i}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">Company size (optional)</label>
+              <input name="companySize" type="number" min={1} placeholder="e.g. 500" className={inputCls} />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">Country</label>
+              <select name="country" defaultValue="India" className={inputCls}>
+                {COUNTRIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">Timezone</label>
+              <select name="timezone" defaultValue="Asia/Kolkata" className={inputCls}>
+                {TIMEZONES.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">Currency</label>
+              <select name="currency" defaultValue="INR" className={inputCls}>
+                {CURRENCIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-stone-700 mb-1.5">Company slug (optional)</label>
+            <input name="slug" placeholder="acme" pattern="[a-z0-9-]+" className={inputCls} />
+          </div>
           <div>
             <label className="block text-sm font-medium text-stone-700 mb-1.5">Admin name</label>
             <input name="adminName" required placeholder="Rahul Sharma" className={inputCls} />
@@ -90,6 +134,53 @@ export function NewCustomerForm({
             <input name="password" minLength={8} placeholder="Leave blank to auto-generate" className={inputCls} />
           </div>
 
+          <fieldset>
+            <legend className="block text-sm font-medium text-stone-700 mb-2">Start as</legend>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2 text-sm text-stone-700">
+                <input type="radio" name="status" value="trial" className="rounded border-stone-300" />
+                Trial
+              </label>
+              <label className="flex items-center gap-2 text-sm text-stone-700">
+                <input type="radio" name="status" value="active" defaultChecked className="rounded border-stone-300" />
+                Active
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="block text-sm font-medium text-stone-700 mb-2">Plan</legend>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2 text-sm text-stone-700">
+                <input type="radio" name="planTier" value="50" defaultChecked className="rounded border-stone-300" />
+                50 employees
+              </label>
+              <label className="flex items-center gap-2 text-sm text-stone-700">
+                <input type="radio" name="planTier" value="100" className="rounded border-stone-300" />
+                100 employees
+              </label>
+              <label className="flex items-center gap-2 text-sm text-stone-700">
+                <input type="radio" name="planTier" value="custom" className="rounded border-stone-300" />
+                Custom
+              </label>
+            </div>
+            <input
+              name="customEmployeeLimit"
+              type="number"
+              min={1}
+              placeholder="Custom employee limit"
+              className={`${inputCls} mt-2`}
+            />
+          </fieldset>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">MRR (optional)</label>
+              <input name="mrr" type="number" min={0} placeholder="e.g. 14999" className={inputCls} />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1.5">Renewal date (optional)</label>
+              <input name="renewalDate" type="date" className={inputCls} />
+            </div>
+          </div>
           <fieldset>
             <legend className="block text-sm font-medium text-stone-700 mb-2">Products</legend>
             <div className="space-y-2">
