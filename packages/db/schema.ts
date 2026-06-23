@@ -426,6 +426,31 @@ export const platformDeletionLog = pgTable("platform_deletion_log", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const platformStaff = pgTable("platform_staff", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const platformSettings = pgTable("platform_settings", {
+  id: text("id").primaryKey().default("default"),
+  defaultCountry: text("default_country").notNull().default("India"),
+  defaultTimezone: text("default_timezone").notNull().default("Asia/Kolkata"),
+  defaultCurrency: text("default_currency").notNull().default("INR"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const platformAuditLog = pgTable("platform_audit_log", {
+  id: text("id").primaryKey(),
+  staffEmail: text("staff_email").notNull(),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type Company = typeof companies.$inferSelect;
@@ -444,3 +469,6 @@ export type CardWaitlist = typeof cardWaitlist.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type PlatformDeletionLog = typeof platformDeletionLog.$inferSelect;
+export type PlatformStaff = typeof platformStaff.$inferSelect;
+export type PlatformSettings = typeof platformSettings.$inferSelect;
+export type PlatformAuditLog = typeof platformAuditLog.$inferSelect;
