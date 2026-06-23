@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { and, desc, eq, ilike, isNotNull, isNull, type SQL } from 'drizzle-orm'
 import { db, companies, users, subscriptions } from '@apotsa/db'
-import { INDUSTRIES } from '../actions'
+import { INDUSTRIES } from '../constants'
 
 export const dynamic = 'force-dynamic'
 

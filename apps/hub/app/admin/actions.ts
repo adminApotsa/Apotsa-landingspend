@@ -17,6 +17,7 @@ import {
 } from '@apotsa/db'
 import { createAdminClient } from '@apotsa/auth/admin'
 import { requirePlatformStaff } from '@apotsa/auth'
+import { INDUSTRIES, COUNTRIES, TIMEZONES, CURRENCIES } from './constants'
 
 export type AdminActionState = {
   ok: boolean
@@ -29,14 +30,6 @@ export type AdminActionState = {
 const ROLES = ['admin', 'finance_manager', 'department_head', 'hr_admin', 'employee'] as const
 type Role = (typeof ROLES)[number]
 
-export const INDUSTRIES = [
-  'technology', 'finance', 'manufacturing', 'retail', 'healthcare', 'education', 'other',
-] as const
-export const COUNTRIES = ['India', 'United States', 'United Kingdom', 'Singapore', 'UAE'] as const
-export const TIMEZONES = [
-  'Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'America/New_York',
-] as const
-export const CURRENCIES = ['INR', 'USD', 'GBP', 'AED', 'SGD'] as const
 const SLUG_RE = /^[a-z0-9-]+$/
 
 function readPlanEmployeeLimit(formData: FormData): number | null {

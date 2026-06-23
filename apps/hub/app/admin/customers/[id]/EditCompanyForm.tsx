@@ -1,7 +1,8 @@
 'use client'
 
 import { useActionState } from 'react'
-import { updateCompany, INDUSTRIES, COUNTRIES, TIMEZONES, CURRENCIES, type AdminActionState } from '../../actions'
+import { updateCompany, type AdminActionState } from '../../actions'
+import { INDUSTRIES, COUNTRIES, TIMEZONES, CURRENCIES } from '../../constants'
 import type { Company } from '@apotsa/db'
 
 const initial: AdminActionState = { ok: false }

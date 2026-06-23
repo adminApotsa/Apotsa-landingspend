@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useActionState } from 'react'
-import { createCustomer, INDUSTRIES, COUNTRIES, TIMEZONES, CURRENCIES, type AdminActionState } from '../../actions'
+import { createCustomer, type AdminActionState } from '../../actions'
+import { INDUSTRIES, COUNTRIES, TIMEZONES, CURRENCIES } from '../../constants'
 import { CredentialReveal } from '../../CredentialReveal'
 
 const initial: AdminActionState = { ok: false }
