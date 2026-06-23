@@ -10,7 +10,7 @@ export default async function AuditLogPage({
 }: {
   searchParams: Promise<{ companyId?: string }>
 }) {
-  const staff = await requirePlatformStaff()
+  await requirePlatformStaff()
   const { companyId } = await searchParams
 
   const baseQuery = db
@@ -33,15 +33,6 @@ export default async function AuditLogPage({
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
-          <span className="text-base font-semibold tracking-tight text-stone-900">
-            APOTSA <span className="text-stone-400">· Audit log</span>
-          </span>
-          <span className="text-sm text-stone-500">{staff.email}</span>
-        </div>
-      </header>
-
       <main className="max-w-5xl mx-auto px-6 py-12">
         <Link href="/admin" className="text-sm text-stone-500 hover:text-stone-700">
           ← Customers
