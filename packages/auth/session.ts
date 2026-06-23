@@ -1,6 +1,6 @@
 import { createClient } from './server'
 import { redirect } from 'next/navigation'
-import { db, users, companies } from '@apotsa/db'
+import { db, users, companies, platformStaff } from '@apotsa/db'
 import { eq } from 'drizzle-orm'
 
 export async function getAuthUser() {
@@ -62,13 +62,25 @@ export function isPlatformStaffEmail(email?: string | null): boolean {
 }
 
 /**
+ * Is this email an APOTSA platform staffer, per env allowlist OR the
+ * `platform_staff` DB table? Used only by requirePlatformStaff() — other
+ * call sites of isPlatformStaffEmail() stay env-only/sync by design.
+ */
+async function isPlatformStaffEmailDb(email?: string | null): Promise<boolean> {
+  if (!email) return false
+  if (isPlatformStaffEmail(email)) return true
+  const rows = await db.select({ email: platformStaff.email }).from(platformStaff)
+  return rows.some((r) => r.email.toLowerCase() === email.toLowerCase())
+}
+
+/**
  * Gate the super-admin area. Works off the RAW Supabase user (not getAuthUser,
  * which joins `users` and returns null for staff). Returns the Supabase user.
  */
 export async function requirePlatformStaff() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user || !isPlatformStaffEmail(user.email)) {
+  if (!user || !(await isPlatformStaffEmailDb(user.email))) {
     redirect('/sign-in')
   }
   return user
