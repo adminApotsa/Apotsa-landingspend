@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { updateCompany, type AdminActionState } from '../../actions'
+import { updateCompany, INDUSTRIES, COUNTRIES, TIMEZONES, CURRENCIES, type AdminActionState } from '../../actions'
 import type { Company } from '@apotsa/db'
 
 const initial: AdminActionState = { ok: false }
@@ -28,6 +28,89 @@ export function EditCompanyForm({ company }: { company: Company }) {
           <label className="block text-sm font-medium text-stone-700 mb-1.5">PAN</label>
           <input name="pan" defaultValue={company.pan ?? ''} className={inputCls} />
         </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">Industry</label>
+          <select name="industry" defaultValue={company.industry ?? 'technology'} className={inputCls}>
+            {INDUSTRIES.map((i) => (
+              <option key={i} value={i}>{i}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">Company size</label>
+          <input name="companySize" type="number" min={1} defaultValue={company.companySize ?? ''} className={inputCls} />
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">Country</label>
+          <select name="country" defaultValue={company.country ?? 'India'} className={inputCls}>
+            {COUNTRIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">Timezone</label>
+          <select name="timezone" defaultValue={company.timezone ?? 'Asia/Kolkata'} className={inputCls}>
+            {TIMEZONES.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">Currency</label>
+          <select name="currency" defaultValue={company.currency ?? 'INR'} className={inputCls}>
+            {CURRENCIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-stone-700 mb-1.5">Slug</label>
+        <input name="slug" defaultValue={company.slug ?? ''} pattern="[a-z0-9-]+" className={inputCls} />
+      </div>
+      <fieldset>
+        <legend className="block text-sm font-medium text-stone-700 mb-2">Status</legend>
+        <div className="flex gap-4">
+          <label className="flex items-center gap-2 text-sm text-stone-700">
+            <input type="radio" name="status" value="trial" defaultChecked={company.status === 'trial'} className="rounded border-stone-300" />
+            Trial
+          </label>
+          <label className="flex items-center gap-2 text-sm text-stone-700">
+            <input type="radio" name="status" value="active" defaultChecked={company.status !== 'trial'} className="rounded border-stone-300" />
+            Active
+          </label>
+        </div>
+      </fieldset>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">Plan employee limit (blank = custom)</label>
+          <input name="planTier" type="hidden" value="custom" />
+          <input
+            name="customEmployeeLimit"
+            type="number"
+            min={1}
+            defaultValue={company.planEmployeeLimit ?? ''}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-stone-700 mb-1.5">MRR</label>
+          <input name="mrr" type="number" min={0} defaultValue={company.mrr ?? ''} className={inputCls} />
+        </div>
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-stone-700 mb-1.5">Renewal date</label>
+        <input
+          name="renewalDate"
+          type="date"
+          defaultValue={company.renewalDate ? String(company.renewalDate).slice(0, 10) : ''}
+          className={inputCls}
+        />
       </div>
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       {state.ok && <p className="text-sm text-green-700">Saved.</p>}
