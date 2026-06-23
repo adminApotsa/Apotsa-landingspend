@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { isNull, isNotNull, and, eq, sql } from 'drizzle-orm'
+import { isNull, isNotNull, and, eq, ne, sql } from 'drizzle-orm'
 import { requirePlatformStaff } from '@apotsa/auth'
 import { db, companies, users } from '@apotsa/db'
 
@@ -16,12 +16,15 @@ export default async function AdminDashboardPage() {
   const [active] = await db
     .select({ count: sql<number>`count(*)` })
     .from(companies)
-    .where(and(eq(companies.status, 'active'), isNull(companies.deactivatedAt)))
+    .where(and(ne(companies.status, 'trial'), isNull(companies.deactivatedAt)))
   const [suspended] = await db
     .select({ count: sql<number>`count(*)` })
     .from(companies)
     .where(isNotNull(companies.deactivatedAt))
-  const [totalUsers] = await db.select({ count: sql<number>`count(*)` }).from(users)
+  const [totalUsers] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(users)
+    .where(isNull(users.deletedAt))
 
   const cards = [
     { label: 'Total clients', value: Number(total.count) },

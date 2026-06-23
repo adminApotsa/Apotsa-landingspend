@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { and, desc, eq, ilike, isNotNull, isNull, type SQL } from 'drizzle-orm'
+import { requirePlatformStaff } from '@apotsa/auth'
 import { db, companies, users, subscriptions } from '@apotsa/db'
 import { INDUSTRIES } from '../constants'
 
@@ -12,6 +13,7 @@ export default async function ClientsPage({
 }: {
   searchParams: Promise<SearchParams>
 }) {
+  await requirePlatformStaff()
   const { q, status, industry } = await searchParams
 
   const conditions: SQL[] = []
