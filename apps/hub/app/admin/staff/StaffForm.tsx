@@ -6,7 +6,7 @@ import type { AdminActionState } from '../actions'
 
 const initial: AdminActionState = { ok: false }
 
-function AddForm() {
+export function AddForm() {
   const [state, formAction, pending] = useActionState(addPlatformStaff, initial)
   return (
     <form action={formAction} className="flex gap-3 items-end flex-wrap">
@@ -30,7 +30,7 @@ function AddForm() {
   )
 }
 
-function RemoveButton({ staffId }: { staffId: string }) {
+export function RemoveButton({ staffId }: { staffId: string }) {
   const [state, formAction, pending] = useActionState(removePlatformStaff, initial)
   return (
     <form action={formAction}>
@@ -46,5 +46,3 @@ function RemoveButton({ staffId }: { staffId: string }) {
     </form>
   )
 }
-
-export const StaffForm = { AddForm, RemoveButton }

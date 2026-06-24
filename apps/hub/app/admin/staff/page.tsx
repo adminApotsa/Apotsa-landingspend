@@ -1,7 +1,7 @@
 import { desc } from 'drizzle-orm'
 import { requirePlatformStaff } from '@apotsa/auth'
 import { db, platformStaff } from '@apotsa/db'
-import { StaffForm } from './StaffForm'
+import { AddForm, RemoveButton } from './StaffForm'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,7 +44,7 @@ export default async function StaffPage() {
                   <div className="text-sm font-medium text-stone-900">{s.name ?? s.email}</div>
                   <div className="text-xs text-stone-500">{s.email}</div>
                 </div>
-                <StaffForm.RemoveButton staffId={s.id} />
+                <RemoveButton staffId={s.id} />
               </li>
             ))}
           </ul>
@@ -55,7 +55,7 @@ export default async function StaffPage() {
         <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-500 mb-3">
           Add a staff member
         </h2>
-        <StaffForm.AddForm />
+        <AddForm />
       </div>
     </div>
   )
